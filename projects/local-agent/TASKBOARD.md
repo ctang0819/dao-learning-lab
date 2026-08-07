@@ -10,6 +10,7 @@ Updated: `2026-08-07T08:18:46+00:00`
 |---|---|---:|---|
 | `task-schema` 定义 stage/task/status 数据模型 | `done` | 1 | — |
 | `task-cli` 实现本地任务清单 CLI | `done` | 1 | task-schema |
+| `task-agivar-reference` 沉淀 Agivar 静态、逆向与动态分析结论 | `done` | 1 | — |
 
 ## stage-02 — 桌面感知与操作 Agent (planned)
 
