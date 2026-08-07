@@ -1,6 +1,6 @@
 # Local Agent Task Board
 
-Updated: `2026-08-07T08:14:49+00:00`
+Updated: `2026-08-07T08:18:46+00:00`
 
 ## stage-01 — 本地任务清单与状态机 (completed)
 
@@ -15,7 +15,11 @@ Updated: `2026-08-07T08:14:49+00:00`
 
 实现截图、Accessibility 树、鼠标键盘工具和 LLM 决策循环。
 
-_No tasks yet._
+| Task | Status | Priority | Depends on |
+|---|---|---:|---|
+| `task-agent-contract` 定义 Agent 工具与执行轨迹契约 | `todo` | 1 | — |
+| `task-ax-screenshot` 实现 AX 优先、截图兜底的观察工具 | `todo` | 1 | task-agent-contract |
+| `task-local-actions` 实现受策略约束的本地操作工具 | `todo` | 1 | task-agent-contract |
 
 ## stage-03 — 录屏示教与任务蒸馏 (planned)
 
@@ -29,11 +33,11 @@ _No tasks yet._
 
 _No tasks yet._
 
-## stage-05 — GitHub 同步与协作 (in_progress)
+## stage-05 — GitHub 同步与协作 (completed)
 
 把本地 JSON 清单和 Markdown 投影纳入 Git 版本控制，并可显式推送到 GitHub。
 
 | Task | Status | Priority | Depends on |
 |---|---|---:|---|
 | `task-github-projection` 生成 GitHub 可审阅的任务清单投影 | `done` | 1 | — |
-| `task-github-push` 提交并推送任务清单到 GitHub | `todo` | 1 | task-github-projection |
+| `task-github-push` 提交并推送任务清单到 GitHub | `done` | 1 | task-github-projection |

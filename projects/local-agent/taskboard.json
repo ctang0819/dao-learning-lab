@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-08-07T08:14:49+00:00",
+  "updated_at": "2026-08-07T08:18:46+00:00",
   "stages": [
     {
       "id": "stage-01",
@@ -56,7 +56,9 @@
           "status": "todo",
           "priority": 1,
           "notes": "参考 Agivar 的 screen_ax_trees、inspect 和 capture_window 组合。",
-          "depends_on": ["task-agent-contract"],
+          "depends_on": [
+            "task-agent-contract"
+          ],
           "created_at": "2026-08-07T00:00:00+00:00",
           "updated_at": "2026-08-07T00:00:00+00:00"
         },
@@ -66,7 +68,9 @@
           "status": "todo",
           "priority": 1,
           "notes": "点击、输入、滚动和打开应用；危险操作需确认。",
-          "depends_on": ["task-agent-contract"],
+          "depends_on": [
+            "task-agent-contract"
+          ],
           "created_at": "2026-08-07T00:00:00+00:00",
           "updated_at": "2026-08-07T00:00:00+00:00"
         }
@@ -95,7 +99,7 @@
     {
       "id": "stage-05",
       "title": "GitHub 同步与协作",
-      "status": "in_progress",
+      "status": "completed",
       "goal": "把本地 JSON 清单和 Markdown 投影纳入 Git 版本控制，并可显式推送到 GitHub。",
       "tasks": [
         {
@@ -111,18 +115,18 @@
         {
           "id": "task-github-push",
           "title": "提交并推送任务清单到 GitHub",
-          "status": "todo",
+          "status": "done",
           "priority": 1,
           "notes": "需要用户确认后才执行远程写入。",
           "depends_on": [
             "task-github-projection"
           ],
           "created_at": "2026-08-07T08:14:49+00:00",
-          "updated_at": "2026-08-07T08:14:49+00:00"
+          "updated_at": "2026-08-07T08:18:46+00:00"
         }
       ],
       "created_at": "2026-08-07T00:00:00+00:00",
-      "updated_at": "2026-08-07T08:14:49+00:00"
+      "updated_at": "2026-08-07T08:18:46+00:00"
     }
   ]
 }
