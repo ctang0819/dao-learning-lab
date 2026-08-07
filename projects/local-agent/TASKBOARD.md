@@ -1,0 +1,39 @@
+# Local Agent Task Board
+
+Updated: `2026-08-07T08:14:49+00:00`
+
+## stage-01 — 本地任务清单与状态机 (completed)
+
+让项目可以用文件记录阶段、任务、依赖和状态，并能在本机查看与更新。
+
+| Task | Status | Priority | Depends on |
+|---|---|---:|---|
+| `task-schema` 定义 stage/task/status 数据模型 | `done` | 1 | — |
+| `task-cli` 实现本地任务清单 CLI | `done` | 1 | task-schema |
+
+## stage-02 — 桌面感知与操作 Agent (planned)
+
+实现截图、Accessibility 树、鼠标键盘工具和 LLM 决策循环。
+
+_No tasks yet._
+
+## stage-03 — 录屏示教与任务蒸馏 (planned)
+
+将屏幕、操作事件和语音解释转成可复用任务。
+
+_No tasks yet._
+
+## stage-04 — 安全执行、恢复与审计 (planned)
+
+加入权限边界、危险操作确认、暂停恢复和执行轨迹。
+
+_No tasks yet._
+
+## stage-05 — GitHub 同步与协作 (in_progress)
+
+把本地 JSON 清单和 Markdown 投影纳入 Git 版本控制，并可显式推送到 GitHub。
+
+| Task | Status | Priority | Depends on |
+|---|---|---:|---|
+| `task-github-projection` 生成 GitHub 可审阅的任务清单投影 | `done` | 1 | — |
+| `task-github-push` 提交并推送任务清单到 GitHub | `todo` | 1 | task-github-projection |

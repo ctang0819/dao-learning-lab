@@ -1,0 +1,128 @@
+{
+  "schema_version": 1,
+  "updated_at": "2026-08-07T08:14:49+00:00",
+  "stages": [
+    {
+      "id": "stage-01",
+      "title": "本地任务清单与状态机",
+      "status": "completed",
+      "goal": "让项目可以用文件记录阶段、任务、依赖和状态，并能在本机查看与更新。",
+      "tasks": [
+        {
+          "id": "task-schema",
+          "title": "定义 stage/task/status 数据模型",
+          "status": "done",
+          "priority": 1,
+          "notes": "JSON 是事实来源；TASKBOARD.md 是可读投影。",
+          "depends_on": [],
+          "created_at": "2026-08-07T00:00:00+00:00",
+          "updated_at": "2026-08-07T00:00:00+00:00"
+        },
+        {
+          "id": "task-cli",
+          "title": "实现本地任务清单 CLI",
+          "status": "done",
+          "priority": 1,
+          "notes": "支持新增 stage/task、更新状态、查看清单。",
+          "depends_on": [
+            "task-schema"
+          ],
+          "created_at": "2026-08-07T00:00:00+00:00",
+          "updated_at": "2026-08-07T08:14:06+00:00"
+        }
+      ],
+      "created_at": "2026-08-07T00:00:00+00:00",
+      "updated_at": "2026-08-07T08:14:49+00:00"
+    },
+    {
+      "id": "stage-02",
+      "title": "桌面感知与操作 Agent",
+      "status": "planned",
+      "goal": "实现截图、Accessibility 树、鼠标键盘工具和 LLM 决策循环。",
+      "tasks": [
+        {
+          "id": "task-agent-contract",
+          "title": "定义 Agent 工具与执行轨迹契约",
+          "status": "todo",
+          "priority": 1,
+          "notes": "参考 Agivar 的 computer-use trace；工具调用必须可审计。",
+          "depends_on": [],
+          "created_at": "2026-08-07T00:00:00+00:00",
+          "updated_at": "2026-08-07T00:00:00+00:00"
+        },
+        {
+          "id": "task-ax-screenshot",
+          "title": "实现 AX 优先、截图兜底的观察工具",
+          "status": "todo",
+          "priority": 1,
+          "notes": "参考 Agivar 的 screen_ax_trees、inspect 和 capture_window 组合。",
+          "depends_on": ["task-agent-contract"],
+          "created_at": "2026-08-07T00:00:00+00:00",
+          "updated_at": "2026-08-07T00:00:00+00:00"
+        },
+        {
+          "id": "task-local-actions",
+          "title": "实现受策略约束的本地操作工具",
+          "status": "todo",
+          "priority": 1,
+          "notes": "点击、输入、滚动和打开应用；危险操作需确认。",
+          "depends_on": ["task-agent-contract"],
+          "created_at": "2026-08-07T00:00:00+00:00",
+          "updated_at": "2026-08-07T00:00:00+00:00"
+        }
+      ],
+      "created_at": "2026-08-07T00:00:00+00:00",
+      "updated_at": "2026-08-07T00:00:00+00:00"
+    },
+    {
+      "id": "stage-03",
+      "title": "录屏示教与任务蒸馏",
+      "status": "planned",
+      "goal": "将屏幕、操作事件和语音解释转成可复用任务。",
+      "tasks": [],
+      "created_at": "2026-08-07T00:00:00+00:00",
+      "updated_at": "2026-08-07T00:00:00+00:00"
+    },
+    {
+      "id": "stage-04",
+      "title": "安全执行、恢复与审计",
+      "status": "planned",
+      "goal": "加入权限边界、危险操作确认、暂停恢复和执行轨迹。",
+      "tasks": [],
+      "created_at": "2026-08-07T00:00:00+00:00",
+      "updated_at": "2026-08-07T00:00:00+00:00"
+    },
+    {
+      "id": "stage-05",
+      "title": "GitHub 同步与协作",
+      "status": "in_progress",
+      "goal": "把本地 JSON 清单和 Markdown 投影纳入 Git 版本控制，并可显式推送到 GitHub。",
+      "tasks": [
+        {
+          "id": "task-github-projection",
+          "title": "生成 GitHub 可审阅的任务清单投影",
+          "status": "done",
+          "priority": 1,
+          "notes": "TASKBOARD.md 由 JSON 自动生成。",
+          "depends_on": [],
+          "created_at": "2026-08-07T08:14:49+00:00",
+          "updated_at": "2026-08-07T08:14:49+00:00"
+        },
+        {
+          "id": "task-github-push",
+          "title": "提交并推送任务清单到 GitHub",
+          "status": "todo",
+          "priority": 1,
+          "notes": "需要用户确认后才执行远程写入。",
+          "depends_on": [
+            "task-github-projection"
+          ],
+          "created_at": "2026-08-07T08:14:49+00:00",
+          "updated_at": "2026-08-07T08:14:49+00:00"
+        }
+      ],
+      "created_at": "2026-08-07T00:00:00+00:00",
+      "updated_at": "2026-08-07T08:14:49+00:00"
+    }
+  ]
+}
