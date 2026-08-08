@@ -28,6 +28,7 @@ class WindowContext:
     window_id: int | str
     coordinate_space: str = "macos-global-top-left"
     title: str | None = None
+    app_name: str | None = None
 
 
 class ObservationBackend(Protocol):
@@ -95,6 +96,7 @@ def _window_data(window: WindowContext) -> dict[str, Any]:
         "window_id": window.window_id,
         "coordinate_space": window.coordinate_space,
         "title": window.title,
+        "app_name": window.app_name,
     }
 
 
@@ -119,18 +121,52 @@ class MacOSObservationBackend:
         return AppKit, Quartz
 
     def front_window(self) -> WindowContext:
-        app_kit, quartz = self._frameworks()
-        app = app_kit.NSWorkspace.sharedWorkspace().frontmostApplication()
+        try:
+            import AppKit  # type: ignore[import-not-found]
+        except ImportError:
+            return self._front_window_with_jxa()
+        app = AppKit.NSWorkspace.sharedWorkspace().frontmostApplication()
         if app is None:
             raise ObservationUnavailable("no frontmost application")
         bundle_id = str(app.bundleIdentifier() or "unknown.bundle")
         pid = int(app.processIdentifier())
-        app_element = quartz.AXUIElementCreateApplication(pid)
-        error, focused = quartz.AXUIElementCopyAttributeValue(app_element, quartz.kAXFocusedWindowAttribute, None)
-        if error != quartz.kAXErrorSuccess or focused is None:
-            raise ObservationUnavailable("Accessibility permission or focused window unavailable")
-        error, title = quartz.AXUIElementCopyAttributeValue(focused, quartz.kAXTitleAttribute, None)
-        return WindowContext(bundle_id, f"ax-window:{pid}", title=str(title) if error == quartz.kAXErrorSuccess else None)
+        # Finding the frontmost app does not require Accessibility permission.
+        # Keeping this boundary permission-free is what lets the service fall
+        # back to a local screenshot when AX is denied.
+        return WindowContext(bundle_id, f"pid:{pid}", app_name=str(app.localizedName() or ""))
+
+    @staticmethod
+    def _front_window_with_jxa() -> WindowContext:
+        """Read a frontmost-app context on stock macOS Python installations.
+
+        PyObjC is optional for this project.  JXA's direct AppKit bridge does
+        not automate System Events and does not require Accessibility access.
+        AX traversal remains unavailable without Quartz, so the service
+        continues into the local screenshot fallback.
+        """
+        script = (
+            "ObjC.import('AppKit');\n"
+            "const app = $.NSWorkspace.sharedWorkspace.frontmostApplication;\n"
+            "if (!app) throw new Error('no frontmost application');\n"
+            "app.bundleIdentifier.js + '\\n' + app.localizedName.js;"
+        )
+        result = subprocess.run(["/usr/bin/osascript", "-l", "JavaScript", "-e", script], capture_output=True, text=True)
+        if result.returncode:
+            raise ObservationUnavailable(result.stderr.strip() or "macOS frontmost-app lookup failed")
+        bundle_id, app_name = (result.stdout.rstrip("\n").split("\n") + ["", ""])[:2]
+        if not bundle_id:
+            raise ObservationUnavailable("frontmost application has no bundle identifier")
+        return WindowContext(bundle_id, f"front:{bundle_id}", app_name=app_name)
+
+    def accessibility_permission(self) -> Mapping[str, str]:
+        """Return a display-safe status without prompting for permission."""
+        try:
+            _, quartz = self._frameworks()
+        except ObservationUnavailable as error:
+            return {"status": "unavailable", "detail": str(error)}
+        if quartz.AXIsProcessTrusted():
+            return {"status": "granted", "detail": "已授予 Accessibility；可以读取元素树。"}
+        return {"status": "required", "detail": "未授予 Accessibility；将尝试本机截图兜底。"}
 
     def ax_snapshot(self, window: WindowContext) -> Mapping[str, Any]:
         app_kit, quartz = self._frameworks()

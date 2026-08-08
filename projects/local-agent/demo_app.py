@@ -17,6 +17,7 @@ from agent_loop import AgentLoop, AllowListedPlanner
 from agent_contract import AppendOnlyTrace, Observation, Session, ToolCall, to_dict, utc_now
 from recording_ledger import Annotation, EnvironmentFingerprint, FrameReference, InputEvent, RecordingLedger
 from session_archive import SessionArchive
+from observation_service import MacOSObservationBackend, ObservationService, ObservationUnavailable
 
 
 ROOT = Path(__file__).resolve().parent
@@ -35,6 +36,7 @@ class DemoState:
         self.service = ActionService(MacOSActionBackend(), LocalActionPolicy(), self.trace)
         self.loop = AgentLoop(AllowListedPlanner(), self.service)
         self.observation: Observation | None = None
+        self._screenshot_paths: dict[str, Path] = {}
         self.ledger = RecordingLedger.create(EnvironmentFingerprint("demo macOS", "com.example.Editor", display={"width": 1440, "height": 900}), recording_id="rec_demo")
 
     def observe(self) -> dict[str, object]:
@@ -73,6 +75,98 @@ class DemoState:
             {"front_window": {"app_name": name, "title": title}}, 0,
         )
         return {"available": True, "app_name": name, "bundle_id": bundle_id, "window_title": title, "mode": "read-only front-window metadata", "observation_id": self.observation.observation_id}
+
+    def observe_live_desktop(self) -> dict[str, object]:
+        """Read the real AX tree, falling back to a locally served screenshot.
+
+        This is deliberately observation-only.  It neither injects input nor
+        uploads the AX data or image; the browser fetches it from this loopback
+        server solely for the current local user.
+        """
+        if platform.system() != "Darwin":
+            return {
+                "available": False,
+                "reason": "真实桌面观察仅支持 macOS。",
+                "permissions": {
+                    "accessibility": {"status": "unavailable", "detail": "当前不是 macOS。"},
+                    "screen_recording": {"status": "unavailable", "detail": "当前不是 macOS。"},
+                },
+            }
+        try:
+            backend = MacOSObservationBackend(DATA_DIR / "screenshots")
+            observation = ObservationService(backend).observe()
+        except ObservationUnavailable as error:
+            return {
+                "available": False,
+                "reason": str(error),
+                "permissions": {
+                    "accessibility": {"status": "unknown", "detail": "无法完成 AX 观察。"},
+                    "screen_recording": {"status": "unknown", "detail": "无法完成截图检查。"},
+                },
+            }
+
+        self.observation = observation
+        front_window = observation.data["front_window"]
+        ax = observation.data.get("ax", {})
+        screenshot = observation.data.get("screenshot")
+        screenshot_path = self._valid_screenshot_path(screenshot)
+        if screenshot_path is not None:
+            self._screenshot_paths[observation.observation_id] = screenshot_path
+        accessibility = dict(backend.accessibility_permission())
+        if observation.source == "ax":
+            screen_recording = {
+                "status": "not_requested",
+                "detail": "AX 元素树可用；为减少采集，未请求截图。",
+            }
+        else:
+            screen_recording = {
+                "status": "granted",
+                "detail": "已在本机创建截图兜底；不会上传。",
+            }
+        self.trace.record(
+            "observation.live",
+            self.session.session_id,
+            {
+                "observation_id": observation.observation_id,
+                "source": observation.source,
+                "node_count": len(ax.get("nodes", [])),
+                "has_screenshot": bool(screenshot),
+            },
+        )
+        self.archive.save(self.session, self.trace)
+        return {
+            "available": True,
+            "app_name": front_window.get("app_name") or front_window.get("title") or observation.app_bundle_id,
+            "bundle_id": observation.app_bundle_id,
+            "window_title": front_window.get("title") or "",
+            "observation_id": observation.observation_id,
+            "source": observation.source,
+            "freshness_ms": observation.freshness_ms,
+            "permissions": {
+                "accessibility": accessibility,
+                "screen_recording": screen_recording,
+            },
+            "ax": {"nodes": [_display_ax_node(node) for node in ax.get("nodes", [])], "truncated": bool(ax.get("truncated"))},
+            "screenshot_url": f"/api/screenshots/{observation.observation_id}" if screenshot_path else None,
+            "screenshot_kind": screenshot.get("kind") if isinstance(screenshot, dict) else None,
+            "local_only": True,
+        }
+
+    @staticmethod
+    def _valid_screenshot_path(screenshot: object) -> Path | None:
+        if not isinstance(screenshot, dict) or not isinstance(screenshot.get("path"), str):
+            return None
+        path = Path(screenshot["path"]).resolve()
+        screenshot_dir = (DATA_DIR / "screenshots").resolve()
+        if path.suffix.lower() != ".png" or screenshot_dir not in path.parents or not path.is_file():
+            return None
+        return path
+
+    def screenshot_path(self, observation_id: str) -> Path | None:
+        path = self._screenshot_paths.get(observation_id)
+        if path is None:
+            return None
+        return self._valid_screenshot_path({"path": str(path)})
 
     def launch_application(self, application: str, confirmed: bool) -> dict[str, object]:
         if self.session.status != "active":
@@ -123,7 +217,38 @@ class DemoState:
         return {"events": [to_dict(event) for event in self.ledger.events], "jsonl": self.ledger.to_jsonl()}
 
     def snapshot(self) -> dict[str, object]:
-        return {"session": to_dict(self.session), "observation": to_dict(self.observation) if self.observation else None, "trace": [to_dict(event) for event in self.trace.events], "ledger_count": len(self.ledger.events), "audit_path": str(self.archive.path_for(self.session.session_id))}
+        return {"session": to_dict(self.session), "observation": _display_observation(self.observation), "trace": [to_dict(event) for event in self.trace.events], "ledger_count": len(self.ledger.events), "audit_path": str(self.archive.path_for(self.session.session_id))}
+
+
+def _display_ax_node(node: object) -> dict[str, object]:
+    """Expose useful element semantics without sending text field contents to UI."""
+    if not isinstance(node, dict):
+        return {}
+    value = node.get("value")
+    return {
+        "ax_id": str(node.get("ax_id", "")),
+        "role": str(node.get("role", "")),
+        "title": str(node.get("title", "")),
+        "value": "已隐藏" if value else "",
+    }
+
+
+def _display_observation(observation: Observation | None) -> dict[str, object] | None:
+    """Keep state polling safe: it never includes AX values or file paths."""
+    if observation is None:
+        return None
+    front_window = observation.data.get("front_window")
+    return {
+        "observation_id": observation.observation_id,
+        "timestamp": observation.timestamp,
+        "app_bundle_id": observation.app_bundle_id,
+        "window_id": str(observation.window_id),
+        "source": observation.source,
+        "freshness_ms": observation.freshness_ms,
+        "front_window": dict(front_window) if isinstance(front_window, dict) else {},
+        "ax_node_count": len(observation.data.get("ax", {}).get("nodes", [])),
+        "has_screenshot": isinstance(observation.data.get("screenshot"), dict),
+    }
 
 
 STATE = DemoState()
@@ -151,15 +276,28 @@ class Handler(BaseHTTPRequestHandler):
             raise ValueError("请求体必须是 UTF-8 JSON。") from error
 
     def do_GET(self) -> None:
-        if urlparse(self.path).path == "/":
+        path = urlparse(self.path).path
+        if path == "/":
             data = (ROOT / "demo_app.html").read_bytes()
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(data)))
             self.end_headers()
             self.wfile.write(data)
-        elif urlparse(self.path).path == "/api/state":
+        elif path == "/api/state":
             self._json(200, STATE.snapshot())
+        elif path.startswith("/api/screenshots/"):
+            screenshot = STATE.screenshot_path(path.removeprefix("/api/screenshots/"))
+            if screenshot is None:
+                self._json(404, {"error": "该观察没有可显示的本地截图"})
+                return
+            data = screenshot.read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "image/png")
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(data)
         else:
             self._json(404, {"error": "not found"})
 
@@ -169,6 +307,8 @@ class Handler(BaseHTTPRequestHandler):
             body = self._request_body()
             if path == "/api/observe":
                 result = STATE.observe()
+            elif path == "/api/live-observation":
+                result = STATE.observe_live_desktop()
             elif path == "/api/real-front-window":
                 result = STATE.observe_real_front_window()
             elif path == "/api/launch-app":
@@ -190,6 +330,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    server = ThreadingHTTPServer(("127.0.0.1", 8765), Handler)
-    print("Safe local Agent demo: http://127.0.0.1:8765")
+    port = int(os.environ.get("LOCAL_AGENT_PORT", "8765"))
+    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    print(f"Safe local Agent demo: http://127.0.0.1:{port}")
     server.serve_forever()

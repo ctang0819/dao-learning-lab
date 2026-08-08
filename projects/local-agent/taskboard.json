@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-08-08T10:38:40+00:00",
+  "updated_at": "2026-08-08T10:58:02+00:00",
   "stages": [
     {
       "id": "stage-01",
@@ -183,10 +183,20 @@
           "depends_on": [],
           "created_at": "2026-08-08T10:38:40+00:00",
           "updated_at": "2026-08-08T10:38:40+00:00"
+        },
+        {
+          "id": "task-live-observation-ui",
+          "title": "将真实 AX 元素树与截图接入聊天工作台",
+          "status": "done",
+          "priority": 1,
+          "notes": "验收：点击读取当前桌面后，在中文聊天 UI 显示真实 AX 元素树或截图兜底；明确 Accessibility 与屏幕录制权限状态、采集来源和仅本地保存；不得注入鼠标或键盘事件。",
+          "depends_on": [],
+          "created_at": "2026-08-08T10:48:32+00:00",
+          "updated_at": "2026-08-08T10:58:02+00:00"
         }
       ],
       "created_at": "2026-08-07T00:00:00+00:00",
-      "updated_at": "2026-08-08T10:38:40+00:00"
+      "updated_at": "2026-08-08T10:58:02+00:00"
     },
     {
       "id": "stage-05",

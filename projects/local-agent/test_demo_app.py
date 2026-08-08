@@ -1,8 +1,11 @@
 import unittest
 from unittest.mock import patch
 import tempfile
+from pathlib import Path
 
+from agent_contract import Observation
 from demo_app import DemoState
+from observation_service import ObservationUnavailable, WindowContext
 
 
 class DemoAppTest(unittest.TestCase):
@@ -54,6 +57,67 @@ class DemoAppTest(unittest.TestCase):
             state.resume()
             with self.assertRaisesRegex(ValueError, "请先"):
                 state.launch_application("TextEdit", confirmed=True)
+
+    @patch("demo_app.platform.system", return_value="Darwin")
+    @patch("demo_app.MacOSObservationBackend")
+    def test_live_observation_returns_ax_tree_and_local_permission_status(self, backend_class, system):
+        backend = backend_class.return_value
+        backend.front_window.return_value = WindowContext("com.apple.Safari", "pid:12", title="Safari")
+        backend.ax_snapshot.return_value = {
+            "nodes": [
+                {"ax_id": "ax:0", "role": "AXWindow", "title": "Safari", "value": ""},
+                {"ax_id": "ax:0.1", "role": "AXTextField", "title": "Search", "value": "private text"},
+            ]
+        }
+        backend.accessibility_permission.return_value = {"status": "granted", "detail": "AX is available"}
+
+        result = DemoState().observe_live_desktop()
+
+        self.assertTrue(result["available"])
+        self.assertEqual(result["source"], "ax")
+        self.assertEqual(result["permissions"]["accessibility"]["status"], "granted")
+        self.assertEqual(result["permissions"]["screen_recording"]["status"], "not_requested")
+        self.assertEqual(result["ax"]["nodes"][1]["value"], "已隐藏")
+        self.assertIsNone(result["screenshot_url"])
+
+    @patch("demo_app.platform.system", return_value="Darwin")
+    @patch("demo_app.MacOSObservationBackend")
+    def test_live_observation_serves_only_a_local_fallback_screenshot(self, backend_class, system):
+        with tempfile.TemporaryDirectory() as directory, patch("demo_app.DATA_DIR", Path(directory)):
+            screenshot = Path(directory) / "screenshots" / "fallback.png"
+            screenshot.parent.mkdir()
+            screenshot.write_bytes(b"png")
+            backend = backend_class.return_value
+            backend.front_window.return_value = WindowContext("com.apple.Safari", "pid:12", title="Safari")
+            backend.ax_snapshot.side_effect = ObservationUnavailable("AX unavailable")
+            backend.capture_window.return_value = {"path": str(screenshot), "kind": "screen"}
+            backend.accessibility_permission.return_value = {"status": "required", "detail": "Grant AX"}
+
+            state = DemoState()
+            result = state.observe_live_desktop()
+
+            self.assertTrue(result["available"])
+            self.assertEqual(result["source"], "screenshot")
+            self.assertEqual(result["permissions"]["screen_recording"]["status"], "granted")
+            self.assertEqual(result["screenshot_url"], f"/api/screenshots/{result['observation_id']}")
+            self.assertEqual(state.screenshot_path(result["observation_id"]), screenshot.resolve())
+
+    def test_state_snapshot_redacts_ax_values_and_screenshot_paths(self):
+        state = DemoState()
+        state.observation = Observation(
+            "obs_private",
+            "now",
+            "com.example.Editor",
+            "window:1",
+            "macos-global-top-left",
+            "composite",
+            {"front_window": {"title": "Draft"}, "ax": {"nodes": [{"value": "secret"}]}, "screenshot": {"path": "/private/screen.png"}},
+            1,
+        )
+        serialized = str(state.snapshot())
+
+        self.assertNotIn("secret", serialized)
+        self.assertNotIn("/private/screen.png", serialized)
 
 
 if __name__ == "__main__":

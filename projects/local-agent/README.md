@@ -32,7 +32,7 @@ python3 taskboard.py sync
     cd projects/local-agent
     python3 demo_app.py
 
-在浏览器打开 `http://127.0.0.1:8765`。页面会驱动实际的观察、策略、动作 trace 和示教账本契约。选择 TextEdit、Calculator 或 Safari 后，必须先读取真实前台应用并明确确认，才会实际启动该应用；鼠标和键盘注入仍被禁用。
+在浏览器打开 `http://127.0.0.1:8765`。点击“读取当前桌面”后，页面会优先展示真实 Accessibility（AX）元素树；若 AX 未获授权或不可用，则尝试在本机截取可见屏幕并作为兜底展示。页面会明确显示 Accessibility 与屏幕录制状态，截图不会上传，也不会在 AX 成功时额外采集。选择 TextEdit、Calculator 或 Safari 后，必须先读取真实前台应用并明确确认，才会实际启动该应用；鼠标和键盘注入仍被禁用。
 
 ## 设计约束
 
