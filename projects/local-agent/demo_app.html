@@ -1,44 +1,108 @@
-<main>
-  <header>
-    <p class="eyebrow">本地 MACOS AGENT · 安全演示</p>
-    <h1>观察 → 确认 → 执行 → 审计</h1>
-    <p>此页面运行项目中真实的契约与执行轨迹逻辑。确认后可以实际启动白名单中的本机应用；不会发送鼠标或键盘输入。</p>
+<div class="window">
+  <header class="titlebar">
+    <div class="traffic"><i></i><i></i><i></i></div>
+    <strong>本地 Agent</strong>
+    <span></span>
   </header>
-  <section class="controls" aria-label="Demo controls">
-    <button id="real-observe">读取真实前台应用（只读）</button>
-    <label for="application">启动应用：<select id="application"><option>TextEdit</option><option>Calculator</option><option>Safari</option></select></label>
-    <button id="request" disabled>2. 请求启动应用</button>
-    <button id="confirm" disabled>3. 确认并实际启动</button>
-    <button id="pause">暂停会话</button>
-    <button id="resume">恢复会话</button>
-    <button id="ledger">新增示教注释</button>
-  </section>
-  <section class="flow" aria-label="Agent execution flow">
-    <article><span>观察结果</span><strong id="observation-status">等待操作</strong><pre id="observation">尚未获得新的观察结果。</pre></article>
-    <article><span>策略 / 操作</span><strong id="action-status">等待操作</strong><pre id="action">启动应用必须绑定新鲜观察结果，并得到明确确认。</pre></article>
-    <article><span>只追加执行轨迹</span><strong id="trace-status">0 条事件</strong><pre id="trace">[]</pre><p id="session-status"></p><p id="audit-path"></p></article>
-    <article><span>示教事件账本</span><strong id="ledger-status">0 条事件</strong><pre id="ledger-output">帧引用、脱敏输入元数据和人工注释都只保存在本地。</pre></article>
-    <article><span>Agent 任务</span><strong id="agent-status">等待任务</strong><label for="task">任务：<input id="task" value="打开计算器"></label><div class="controls"><button id="agent-request">让 Agent 规划</button><button id="agent-confirm" disabled>确认执行 Agent 计划</button></div><pre id="agent-output">当前支持：打开文本编辑、计算器或浏览器。</pre></article>
-  </section>
-</main>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">A</div>
+        <div><strong>Local Agent</strong><small>本机安全运行</small></div>
+      </div>
+      <button class="new-chat" id="new-chat"><b>＋</b> 新建任务</button>
+      <nav>
+        <button class="nav-item active">◌　对话</button>
+        <button class="nav-item" id="observe-nav">⌁　观察当前桌面</button>
+        <button class="nav-item" id="pause">Ⅱ　暂停会话</button>
+        <button class="nav-item" id="resume">▷　恢复会话</button>
+      </nav>
+      <div class="section-label">最近任务</div>
+      <div class="history" id="history">
+        <button class="history-item active"><span class="bubble">◌</span><span><b>开始一个安全任务</b><small>进行中</small></span><em>···</em></button>
+        <button class="history-item preset" data-task="打开计算器"><span class="bubble">◌</span><span><b>打开计算器</b><small>快捷任务</small></span></button>
+        <button class="history-item preset" data-task="启动文本编辑"><span class="bubble">◌</span><span><b>启动文本编辑</b><small>快捷任务</small></span></button>
+        <button class="history-item preset" data-task="打开浏览器"><span class="bubble">◌</span><span><b>打开浏览器</b><small>快捷任务</small></span></button>
+      </div>
+      <div class="sidebar-foot">
+        <div class="privacy">● 全部数据仅保存在本机</div>
+        <div class="session" id="session-status">会话：连接中</div>
+      </div>
+    </aside>
+    <main class="conversation">
+      <div class="conversation-head">
+        <div><h1 id="task-title">开始一个安全任务</h1><p id="head-status">本地 Agent 已就绪，等待你的指令</p></div>
+        <button class="outline" id="audit-toggle">审计详情</button>
+      </div>
+      <section class="thread" id="thread">
+        <article class="message agent welcome">
+          <div class="avatar">A</div>
+          <div class="message-body">
+            <h2>你好，我是你的本地 Agent</h2>
+            <p>我可以先读取当前前台应用，再为你规划安全任务。涉及启动应用时，会在执行前明确请求你的确认。</p>
+            <div class="capabilities">
+              <span>只读观察</span><span>确认后启动应用</span><span>本地审计</span>
+            </div>
+          </div>
+        </article>
+        <article class="message agent" id="observe-card">
+          <div class="avatar">A</div>
+          <div class="message-body">
+            <h3>准备就绪</h3>
+            <p>点击下方“读取当前桌面”，或直接输入“打开计算器”“启动文本编辑”“打开浏览器”。</p>
+          </div>
+        </article>
+      </section>
+      <section class="audit-panel" id="audit-panel" hidden>
+        <div class="audit-head"><div><b>本地审计轨迹</b><span id="trace-status">0 条事件</span></div><button id="audit-close">收起</button></div>
+        <div class="audit-summary"><span id="audit-path">未生成审计文件</span><button id="ledger">记录示教注释</button></div>
+        <pre id="trace">[]</pre>
+      </section>
+      <form class="composer" id="composer">
+        <textarea id="task" rows="2" placeholder="输入任务，例如：打开计算器"></textarea>
+        <div class="composer-actions">
+          <button type="button" class="quiet" id="real-observe">⌁ 读取当前桌面</button>
+          <span class="mode">安全模式 <b>⌄</b></span>
+          <button type="submit" class="send" id="agent-request">发送 <b>↑</b></button>
+        </div>
+        <div class="confirmation" id="confirmation" hidden>
+          <span>此操作将启动白名单中的本机应用。</span>
+          <button type="button" class="quiet" id="cancel-confirm">取消</button>
+          <button type="button" class="confirm" id="agent-confirm">确认并执行</button>
+        </div>
+      </form>
+      <footer>本地 Agent 仅供辅助操作；执行前请确认任务内容。</footer>
+    </main>
+  </div>
+</div>
 <style>
-  :root { color-scheme: dark; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; background: #10151b; color: #e6edf3; }
-  main { max-width: 1100px; margin: 0 auto; padding: 28px; } header { border-left: 4px solid #57d68d; padding-left: 16px; } h1 { margin: 8px 0; font: 500 clamp(25px,4vw,46px)/1.1 ui-sans-serif, system-ui; } p { color: #aab7c4; max-width: 760px; } .eyebrow, article span { color: #57d68d; font-size: 12px; letter-spacing: .08em; } .controls { display: flex; flex-wrap: wrap; gap: 10px; margin: 28px 0; } button { background:#1f6f52; border:1px solid #57d68d; color:#fff; border-radius:7px; padding:11px 14px; font:inherit; cursor:pointer; } button:disabled { cursor:not-allowed; opacity:.42; } button:hover:not(:disabled) { background:#278964; } .flow { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; } article { border:1px solid #344250; border-radius:10px; padding:16px; background:#151d26; min-width:0; } strong { display:block; margin:8px 0; font:500 18px ui-sans-serif,system-ui; } pre { white-space:pre-wrap; overflow-wrap:anywhere; margin:0; color:#b9c8d7; font-size:12px; min-height:112px; } @media(max-width:700px){main{padding:16px}.flow{grid-template-columns:1fr}}
+  :root{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC",sans-serif;color:#23242a;background:#e9e9ec;font-size:16px}
+  *{box-sizing:border-box}body{margin:0;min-width:320px}.window{min-height:100vh;background:#fff}.titlebar{height:53px;background:#f3f3f4;border-bottom:1px solid #dedee2;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 16px;color:#47474d}.titlebar strong{font-size:19px}.traffic{display:flex;gap:11px}.traffic i{width:19px;height:19px;border-radius:50%;display:block;background:#ff5f57}.traffic i:nth-child(2){background:#febc2e}.traffic i:nth-child(3){background:#28c840}.app{display:flex;min-height:calc(100vh - 53px)}
+  .sidebar{width:300px;flex:none;background:#f7f7f9;border-right:1px solid #e5e5e8;padding:26px 14px 18px;display:flex;flex-direction:column}.brand{display:flex;align-items:center;gap:10px;padding:4px 12px 20px}.brand-mark,.avatar{width:31px;height:31px;border-radius:10px;display:grid;place-items:center;background:#26272c;color:#fff;font-weight:700}.brand strong{display:block;font-size:17px}.brand small,.history small{display:block;color:#92939a;font-size:12px;margin-top:3px}.new-chat,.nav-item,.history-item{font:inherit;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer}.new-chat{height:52px;background:#e8e8f0;border-radius:13px;padding:0 16px;font-weight:650;font-size:18px}.new-chat b{font-size:24px;font-weight:400;vertical-align:-2px;margin-right:8px}.sidebar nav{display:grid;gap:4px;padding:14px 2px}.nav-item{border-radius:10px;padding:11px 13px;font-weight:550}.nav-item:hover,.history-item:hover{background:#ececf1}.nav-item.active{background:#e6e6ee}.section-label{color:#a0a0a7;font-size:13px;font-weight:650;padding:18px 13px 9px}.history{display:grid;gap:4px}.history-item{padding:10px 12px;border-radius:12px;display:flex;align-items:flex-start;gap:10px;width:100%}.history-item.active{background:#e7e7ef}.history-item b{font-size:14px;display:block;line-height:1.35}.bubble{color:#777982;font-size:19px;line-height:17px}.history-item em{margin-left:auto;font-style:normal;color:#75767d}.sidebar-foot{margin-top:auto;padding:14px 11px 0;color:#8a8b92;font-size:12px;border-top:1px solid #e6e6e9}.privacy{color:#4b8b69;font-weight:600;margin-bottom:7px}
+  .conversation{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;background:#fff}.conversation-head{height:106px;padding:27px clamp(28px,5vw,74px) 18px;display:flex;justify-content:space-between;align-items:flex-start;border-bottom:1px solid #f0f0f2}.conversation-head h1{font-size:23px;margin:0 0 7px;letter-spacing:-.3px}.conversation-head p{color:#85868d;margin:0;font-size:14px}.outline{border:1px solid #d9dae1;background:#fff;border-radius:12px;padding:10px 14px;font:inherit;color:#4c4d54;cursor:pointer}.thread{width:min(880px,100%);padding:32px clamp(28px,7vw,92px) 190px;display:grid;gap:24px;overflow:auto}.message{display:flex;gap:13px;max-width:780px}.avatar{flex:none;border-radius:50%;background:#e8e9ee;color:#4c4e58}.message-body{padding-top:1px}.message-body h2,.message-body h3{font-size:17px;margin:0 0 9px}.message-body p{color:#404149;line-height:1.7;margin:0;max-width:700px}.capabilities{display:flex;flex-wrap:wrap;gap:8px;margin-top:15px}.capabilities span{background:#f3f3f6;border-radius:7px;padding:6px 9px;color:#676871;font-size:13px}.user{margin-left:auto;flex-direction:row-reverse}.user .avatar{background:#27282d;color:#fff}.user .message-body{background:#f0eff7;border-radius:16px 4px 16px 16px;padding:11px 15px}.user .message-body p{line-height:1.45}.status-card{margin-left:44px;background:#fafafb;border:1px solid #ececf0;border-radius:13px;padding:16px 17px}.status-card h3{font-size:15px;margin:0 0 7px}.status-card p{margin:0;color:#61626a;line-height:1.55;font-size:14px}.status-card .status-line{display:flex;align-items:center;gap:8px;margin-top:11px;font-size:13px;color:#5e6d63}.dot{width:8px;height:8px;background:#36a66a;border-radius:50%}.warning .dot{background:#c58b35}.error .dot{background:#c85d5d}
+  .composer{position:fixed;left:calc(300px + clamp(28px,7vw,92px));right:clamp(28px,7vw,92px);bottom:24px;max-width:880px;margin:auto;background:#fff;border:1px solid #dfe0e5;border-radius:22px;box-shadow:0 12px 36px #26273812;overflow:hidden}.composer textarea{width:100%;resize:none;border:0;outline:0;padding:17px 20px 10px;font:inherit;color:#292a30;background:transparent;min-height:68px}.composer textarea::placeholder{color:#aaaab1}.composer-actions{display:flex;align-items:center;gap:10px;padding:4px 12px 12px}.quiet{border:0;background:transparent;color:#55565e;font:inherit;cursor:pointer;padding:8px}.quiet:hover{background:#f2f2f4;border-radius:8px}.mode{margin-left:auto;color:#777881;font-size:13px}.send,.confirm{border:0;background:#292a30;color:#fff;font:inherit;border-radius:11px;padding:9px 14px;cursor:pointer}.send b{font-size:18px;margin-left:4px}.confirmation{display:flex;align-items:center;gap:8px;border-top:1px solid #ececf0;background:#fffaf1;padding:10px 13px;color:#76613c;font-size:13px}.confirmation[hidden]{display:none}.confirmation span{margin-right:auto}.confirm{background:#a66d26;padding:8px 12px}.audit-panel{position:fixed;right:24px;top:126px;width:min(440px,calc(100vw - 48px));max-height:calc(100vh - 210px);overflow:auto;background:#fff;border:1px solid #e1e1e5;box-shadow:0 12px 32px #1f20251a;border-radius:14px;padding:16px;z-index:4}.audit-head{display:flex;align-items:center;justify-content:space-between}.audit-head span{display:block;font-size:12px;color:#85868e;margin-top:4px}.audit-head button{border:0;background:transparent;color:#74757d;cursor:pointer}.audit-summary{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#8a8b92;font-size:12px;margin:14px 0;overflow-wrap:anywhere}.audit-summary button{border:1px solid #dedee4;background:#fff;border-radius:7px;padding:6px 7px;white-space:nowrap;cursor:pointer}.audit-panel pre{margin:0;background:#f6f6f8;border-radius:9px;padding:11px;white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;color:#5a5b64}footer{position:fixed;bottom:4px;left:300px;right:0;text-align:center;color:#aaaab0;font-size:12px}
+  @media(max-width:760px){.sidebar{display:none}.conversation-head{padding:20px}.titlebar{height:44px}.app{min-height:calc(100vh - 44px)}.thread{padding:26px 20px 190px}.composer{left:16px;right:16px;bottom:14px}.conversation-head h1{font-size:20px}.outline{padding:8px 10px;font-size:13px}footer{display:none}.traffic i{width:13px;height:13px}.titlebar strong{font-size:16px}}
 </style>
 <script>
-  const byId = id => document.getElementById(id);
-  const show = (id, value) => byId(id).textContent = typeof value === 'string' ? value : JSON.stringify(value, null, 2);
-  async function post(path, headers={}, body=null) { const r = await fetch(path, {method:'POST', headers, body}); const result = await r.json(); if (!r.ok) throw new Error(result.error); return result; }
-  async function refresh() { const state = await (await fetch('/api/state')).json(); show('trace', state.trace); byId('trace-status').textContent = state.trace.length + ' 条事件'; byId('ledger-status').textContent = state.ledger_count + ' 条事件'; byId('session-status').textContent = '会话状态：' + state.session.status; byId('audit-path').textContent = '本地审计文件：' + state.audit_path; }
-  byId('real-observe').onclick = async () => { const result = await post('/api/real-front-window'); show('observation', result); byId('observation-status').textContent = result.available ? '真实前台应用（只读）' : '权限或平台不可用'; byId('request').disabled=!result.available; };
-  function actionHeaders(confirmed=false) { return {'X-Application': byId('application').value, ...(confirmed ? {'X-Confirmed':'true'} : {})}; }
-  byId('request').onclick = async () => { const result = await post('/api/launch-app', actionHeaders()); show('action', result); byId('action-status').textContent = '已拒绝：需要确认'; byId('confirm').disabled=false; await refresh(); };
-  byId('confirm').onclick = async () => { const result = await post('/api/launch-app', actionHeaders(true)); show('action', result); byId('action-status').textContent = result.status === 'executed' ? '已实际启动应用' : '启动失败'; await refresh(); };
-  byId('pause').onclick = async () => { await post('/api/pause'); byId('request').disabled=true; byId('confirm').disabled=true; byId('action-status').textContent = '会话已暂停；新动作已拒绝'; await refresh(); };
-  byId('resume').onclick = async () => { await post('/api/resume'); byId('action-status').textContent = '会话已恢复；请重新读取真实前台应用'; await refresh(); };
-  byId('ledger').onclick = async () => { const result = await post('/api/ledger'); show('ledger-output', result.jsonl); byId('ledger-status').textContent = result.events.length + ' 条事件'; };
-  function agentHeaders(confirmed=false) { return {'X-Task': byId('task').value, ...(confirmed ? {'X-Confirmed':'true'} : {})}; }
-  byId('agent-request').onclick = async () => { const result = await post('/api/agent-run', {'Content-Type':'application/json'}, JSON.stringify({task:byId('task').value})); show('agent-output', result); byId('agent-status').textContent = '计划已生成，等待确认'; byId('agent-confirm').disabled=false; await refresh(); };
-  byId('agent-confirm').onclick = async () => { const result = await post('/api/agent-run', {'Content-Type':'application/json','X-Confirmed':'true'}, JSON.stringify({task:byId('task').value})); show('agent-output', result); byId('agent-status').textContent = result.action.status === 'executed' ? '已执行 Agent 计划' : '计划未执行'; await refresh(); };
+  const $ = id => document.getElementById(id);
+  let pendingTask = "";
+  const thread = $("thread");
+  const append = (role, html) => { const article=document.createElement("article"); article.className="message "+role; article.innerHTML=role==="user"?'<div class="avatar">你</div><div class="message-body"><p>'+html+'</p></div>':'<div class="avatar">A</div><div class="message-body">'+html+'</div>'; thread.append(article); article.scrollIntoView({behavior:"smooth",block:"end"}); };
+  const status = (title, text, tone="") => { const card=document.createElement("article"); card.className="status-card "+tone; card.innerHTML='<h3>'+title+'</h3><p>'+text+'</p><div class="status-line"><i class="dot"></i>'+ (tone==="warning"?"等待你的确认":tone==="error"?"未执行":"已记录到本地审计") +'</div>'; thread.append(card); card.scrollIntoView({behavior:"smooth",block:"end"}); };
+  async function post(path, headers={}, body=null) { const r=await fetch(path,{method:"POST",headers,body}); const result=await r.json(); if(!r.ok) throw new Error(result.error); return result; }
+  function taskName(task){return task||"开始一个安全任务"}
+  async function refresh(){const state=await (await fetch("/api/state")).json(); $("trace").textContent=JSON.stringify(state.trace,null,2); $("trace-status").textContent=state.trace.length+" 条事件"; $("audit-path").textContent="审计文件："+state.audit_path; $("session-status").textContent="会话："+(state.session.status==="active"?"运行中":"已暂停");}
+  async function observe(){try{const r=await post("/api/real-front-window"); if(r.available){$("head-status").textContent="已读取 "+r.app_name+" · "+(r.window_title||"当前窗口"); status("已读取当前桌面",r.app_name+" 正在前台运行。接下来的任务会绑定这次新鲜观察结果。");}else{status("无法读取当前桌面",r.reason,"error");}}catch(e){status("无法读取当前桌面",e.message,"error")}await refresh();}
+  async function requestAgent(task){try{append("user",task); $("task-title").textContent=taskName(task); const r=await post("/api/agent-run",{"Content-Type":"application/json"},JSON.stringify({task})); pendingTask=task; const app=r.plan.args.application; status("已规划任务","将启动 "+app+"。这是写操作，确认后才会执行。","warning"); $("confirmation").hidden=false; $("agent-request").textContent="已生成计划"; await refresh();}catch(e){status("无法规划任务",e.message,"error");}}
+  async function confirmAgent(){if(!pendingTask)return; try{const r=await post("/api/agent-run",{"Content-Type":"application/json","X-Confirmed":"true"},JSON.stringify({task:pendingTask})); $("confirmation").hidden=true; $("head-status").textContent="已完成："+r.plan.args.application; status("已执行任务",r.plan.args.application+" 已在本机启动。"); await refresh();}catch(e){status("执行失败",e.message,"error");}}
+  $("composer").addEventListener("submit",e=>{e.preventDefault();const value=$("task").value.trim();if(value){$("task").value="";requestAgent(value);}});
+  $("real-observe").onclick=observe;$("observe-nav").onclick=observe;$("agent-confirm").onclick=confirmAgent;
+  $("cancel-confirm").onclick=()=>{$("confirmation").hidden=true;pendingTask="";status("已取消确认","不会执行任何动作。");};
+  $("audit-toggle").onclick=()=>{$("audit-panel").hidden=false};$("audit-close").onclick=()=>{$("audit-panel").hidden=true};
+  $("ledger").onclick=async()=>{const r=await post("/api/ledger");status("已记录示教注释","已向本地示教账本追加 "+r.events.length+" 条事件。");await refresh();};
+  $("pause").onclick=async()=>{await post("/api/pause");$("head-status").textContent="会话已暂停；不会执行新动作";status("会话已暂停","恢复后需要重新读取当前桌面。","warning");await refresh();};
+  $("resume").onclick=async()=>{await post("/api/resume");$("head-status").textContent="会话已恢复；请重新读取当前桌面";status("会话已恢复","历史轨迹已保留，未确认动作不会重放。");await refresh();};
+  $("new-chat").onclick=()=>{thread.querySelectorAll(".message:not(.welcome),.status-card").forEach(node=>node.remove());$("task-title").textContent="开始一个安全任务";$("head-status").textContent="本地 Agent 已就绪，等待你的指令";$("confirmation").hidden=true;pendingTask="";};
+  document.querySelectorAll(".preset").forEach(button=>button.onclick=()=>requestAgent(button.dataset.task));
   refresh();
 </script>

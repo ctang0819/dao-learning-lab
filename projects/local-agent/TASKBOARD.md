@@ -1,6 +1,6 @@
 # Local Agent Task Board
 
-Updated: `2026-08-08T10:21:37+00:00`
+Updated: `2026-08-08T10:38:40+00:00`
 
 ## stage-01 — 本地任务清单与状态机 (completed)
 
@@ -31,7 +31,7 @@ Updated: `2026-08-08T10:21:37+00:00`
 |---|---|---:|---|
 | `task-recording-ledger` 实现本地示教事件账本 | `done` | 1 | — |
 
-## stage-04 — 安全执行、恢复与审计 (completed)
+## stage-04 — 安全执行、恢复与审计 (in_progress)
 
 加入权限边界、危险操作确认、暂停恢复和执行轨迹。
 
@@ -42,6 +42,7 @@ Updated: `2026-08-08T10:21:37+00:00`
 | `task-confirmed-app-launch` 实现确认后启动白名单应用 | `done` | 1 | — |
 | `task-session-audit-archive` 持久化本地会话审计轨迹 | `done` | 1 | — |
 | `task-pause-resume` 实现会话暂停与恢复 | `done` | 1 | — |
+| `task-chat-ui` 重构聊天式本地 Agent 界面 | `done` | 1 | — |
 
 ## stage-05 — GitHub 同步与协作 (completed)
 

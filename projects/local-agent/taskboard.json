@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-08-08T10:21:37+00:00",
+  "updated_at": "2026-08-08T10:38:40+00:00",
   "stages": [
     {
       "id": "stage-01",
@@ -121,7 +121,7 @@
     {
       "id": "stage-04",
       "title": "安全执行、恢复与审计",
-      "status": "completed",
+      "status": "in_progress",
       "goal": "加入权限边界、危险操作确认、暂停恢复和执行轨迹。",
       "tasks": [
         {
@@ -173,10 +173,20 @@
           "depends_on": [],
           "created_at": "2026-08-08T10:17:51+00:00",
           "updated_at": "2026-08-08T10:19:15+00:00"
+        },
+        {
+          "id": "task-chat-ui",
+          "title": "重构聊天式本地 Agent 界面",
+          "status": "done",
+          "priority": 1,
+          "notes": "以任务对话为主视图，原始审计收进详情面板；提供 macOS 风格侧栏、历史任务、输入框和确认执行流程。",
+          "depends_on": [],
+          "created_at": "2026-08-08T10:38:40+00:00",
+          "updated_at": "2026-08-08T10:38:40+00:00"
         }
       ],
       "created_at": "2026-08-07T00:00:00+00:00",
-      "updated_at": "2026-08-08T10:19:15+00:00"
+      "updated_at": "2026-08-08T10:38:40+00:00"
     },
     {
       "id": "stage-05",
