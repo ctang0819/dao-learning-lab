@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-08-07T08:18:46+00:00",
+  "updated_at": "2026-08-08T09:34:43+00:00",
   "stages": [
     {
       "id": "stage-01",
@@ -47,18 +47,18 @@
     {
       "id": "stage-02",
       "title": "桌面感知与操作 Agent",
-      "status": "planned",
+      "status": "in_progress",
       "goal": "实现截图、Accessibility 树、鼠标键盘工具和 LLM 决策循环。",
       "tasks": [
         {
           "id": "task-agent-contract",
           "title": "定义 Agent 工具与执行轨迹契约",
-          "status": "todo",
+          "status": "done",
           "priority": 1,
           "notes": "参考 Agivar 的 computer-use trace；工具调用必须可审计。",
           "depends_on": [],
           "created_at": "2026-08-07T00:00:00+00:00",
-          "updated_at": "2026-08-07T00:00:00+00:00"
+          "updated_at": "2026-08-08T09:34:43+00:00"
         },
         {
           "id": "task-ax-screenshot",
@@ -86,7 +86,7 @@
         }
       ],
       "created_at": "2026-08-07T00:00:00+00:00",
-      "updated_at": "2026-08-07T00:00:00+00:00"
+      "updated_at": "2026-08-08T09:34:43+00:00"
     },
     {
       "id": "stage-03",
