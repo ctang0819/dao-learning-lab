@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-08-07T08:18:46+00:00",
+  "updated_at": "2026-08-08T09:50:22+00:00",
   "stages": [
     {
       "id": "stage-01",
@@ -47,55 +47,66 @@
     {
       "id": "stage-02",
       "title": "桌面感知与操作 Agent",
-      "status": "planned",
+      "status": "completed",
       "goal": "实现截图、Accessibility 树、鼠标键盘工具和 LLM 决策循环。",
       "tasks": [
         {
           "id": "task-agent-contract",
           "title": "定义 Agent 工具与执行轨迹契约",
-          "status": "todo",
+          "status": "done",
           "priority": 1,
           "notes": "参考 Agivar 的 computer-use trace；工具调用必须可审计。",
           "depends_on": [],
           "created_at": "2026-08-07T00:00:00+00:00",
-          "updated_at": "2026-08-07T00:00:00+00:00"
+          "updated_at": "2026-08-08T09:34:43+00:00"
         },
         {
           "id": "task-ax-screenshot",
           "title": "实现 AX 优先、截图兜底的观察工具",
-          "status": "todo",
+          "status": "done",
           "priority": 1,
           "notes": "参考 Agivar 的 screen_ax_trees、inspect 和 capture_window 组合。",
           "depends_on": [
             "task-agent-contract"
           ],
           "created_at": "2026-08-07T00:00:00+00:00",
-          "updated_at": "2026-08-07T00:00:00+00:00"
+          "updated_at": "2026-08-08T09:40:06+00:00"
         },
         {
           "id": "task-local-actions",
           "title": "实现受策略约束的本地操作工具",
-          "status": "todo",
+          "status": "done",
           "priority": 1,
           "notes": "点击、输入、滚动和打开应用；危险操作需确认。",
           "depends_on": [
             "task-agent-contract"
           ],
           "created_at": "2026-08-07T00:00:00+00:00",
-          "updated_at": "2026-08-07T00:00:00+00:00"
+          "updated_at": "2026-08-08T09:44:45+00:00"
         }
       ],
       "created_at": "2026-08-07T00:00:00+00:00",
-      "updated_at": "2026-08-07T00:00:00+00:00"
+      "updated_at": "2026-08-08T09:44:45+00:00"
     },
     {
       "id": "stage-03",
       "title": "录屏示教与任务蒸馏",
-      "status": "planned",
+      "status": "completed",
       "goal": "将屏幕、操作事件和语音解释转成可复用任务。",
-      "tasks": [],
+      "tasks": [
+        {
+          "id": "task-recording-ledger",
+          "title": "实现本地示教事件账本",
+          "status": "done",
+          "priority": 1,
+          "notes": "本地保存帧引用、输入事件、人工注释和环境指纹；不上传原始录制。",
+          "depends_on": [],
+          "created_at": "2026-08-08T09:48:03+00:00",
+          "updated_at": "2026-08-08T09:50:22+00:00"
+        }
+      ],
       "created_at": "2026-08-07T00:00:00+00:00",
-      "updated_at": "2026-08-07T00:00:00+00:00"
+      "updated_at": "2026-08-08T09:50:22+00:00"
     },
     {
       "id": "stage-04",
