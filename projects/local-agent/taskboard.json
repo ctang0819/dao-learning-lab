@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-08-08T10:12:05+00:00",
+  "updated_at": "2026-08-08T10:15:40+00:00",
   "stages": [
     {
       "id": "stage-01",
@@ -143,10 +143,20 @@
           "depends_on": [],
           "created_at": "2026-08-08T10:12:05+00:00",
           "updated_at": "2026-08-08T10:12:05+00:00"
+        },
+        {
+          "id": "task-session-audit-archive",
+          "title": "持久化本地会话审计轨迹",
+          "status": "done",
+          "priority": 1,
+          "notes": "将 session 元数据与 append-only trace 保存到本地文件；重启后只展示历史，不重放未确认动作。",
+          "depends_on": [],
+          "created_at": "2026-08-08T10:13:54+00:00",
+          "updated_at": "2026-08-08T10:15:40+00:00"
         }
       ],
       "created_at": "2026-08-07T00:00:00+00:00",
-      "updated_at": "2026-08-08T10:12:05+00:00"
+      "updated_at": "2026-08-08T10:15:40+00:00"
     },
     {
       "id": "stage-05",

@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 import platform
 import subprocess
+import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
@@ -13,9 +14,11 @@ from urllib.parse import urlparse
 from action_service import ActionService, LocalActionPolicy, MacOSActionBackend
 from agent_contract import AppendOnlyTrace, Observation, Session, ToolCall, to_dict
 from recording_ledger import Annotation, EnvironmentFingerprint, FrameReference, InputEvent, RecordingLedger
+from session_archive import SessionArchive
 
 
 ROOT = Path(__file__).resolve().parent
+DATA_DIR = Path(os.environ.get("LOCAL_AGENT_DATA_DIR", ROOT / ".local-agent-data"))
 
 
 class DemoState:
@@ -23,7 +26,9 @@ class DemoState:
 
     def __init__(self) -> None:
         self.session = Session.create("Safe Local Agent demonstration", session_id="sess_demo")
-        self.trace = AppendOnlyTrace()
+        self.archive = SessionArchive(DATA_DIR)
+        archive_path = self.archive.path_for(self.session.session_id)
+        self.trace = self.archive.load_trace(self.session.session_id) if archive_path.exists() else AppendOnlyTrace()
         self.service = ActionService(MacOSActionBackend(), LocalActionPolicy(), self.trace)
         self.observation: Observation | None = None
         self.ledger = RecordingLedger.create(EnvironmentFingerprint("demo macOS", "com.example.Editor", display={"width": 1440, "height": 900}), recording_id="rec_demo")
@@ -71,7 +76,9 @@ class DemoState:
         if application not in self.ALLOWED_APPLICATIONS:
             raise ValueError(f"不允许启动该应用：{application}")
         call = ToolCall("open_app", {"bundle_id": self.observation.app_bundle_id, "window_id": self.observation.window_id}, {"application": application}, {"observation_id": self.observation.observation_id}, "write")
-        return to_dict(self.service.execute(self.session, call, self.observation, confirmed=confirmed, action_id=f"act_demo_{len(self.trace.events)}"))
+        action = self.service.execute(self.session, call, self.observation, confirmed=confirmed, action_id=f"act_demo_{len(self.trace.events)}")
+        self.archive.save(self.session, self.trace)
+        return to_dict(action)
 
     def ledger_event(self) -> dict[str, object]:
         if not self.ledger.events:
@@ -81,7 +88,7 @@ class DemoState:
         return {"events": [to_dict(event) for event in self.ledger.events], "jsonl": self.ledger.to_jsonl()}
 
     def snapshot(self) -> dict[str, object]:
-        return {"observation": to_dict(self.observation) if self.observation else None, "trace": [to_dict(event) for event in self.trace.events], "ledger_count": len(self.ledger.events)}
+        return {"observation": to_dict(self.observation) if self.observation else None, "trace": [to_dict(event) for event in self.trace.events], "ledger_count": len(self.ledger.events), "audit_path": str(self.archive.path_for(self.session.session_id))}
 
 
 STATE = DemoState()

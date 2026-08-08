@@ -1,5 +1,6 @@
 import unittest
 from unittest.mock import patch
+import tempfile
 
 from demo_app import DemoState
 
@@ -34,6 +35,14 @@ class DemoAppTest(unittest.TestCase):
         state.observe()
         with self.assertRaisesRegex(ValueError, "不允许"):
             state.launch_application("Terminal", confirmed=True)
+
+    def test_existing_audit_is_loaded_without_replaying_actions(self):
+        with tempfile.TemporaryDirectory() as directory, patch("demo_app.DATA_DIR", directory):
+            state = DemoState()
+            state.trace.record("action.rejected", state.session.session_id, {"reason": "confirmation required"}, timestamp="t0")
+            state.archive.save(state.session, state.trace)
+            restored = DemoState()
+            self.assertEqual(restored.trace.events, state.trace.events)
 
 
 if __name__ == "__main__":
