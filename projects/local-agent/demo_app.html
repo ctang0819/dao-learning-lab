@@ -2,18 +2,18 @@
   <header>
     <p class="eyebrow">本地 MACOS AGENT · 安全演示</p>
     <h1>观察 → 确认 → 执行 → 审计</h1>
-    <p>此页面运行项目中真实的契约与执行轨迹逻辑。动作后端为模拟模式：绝不会向你的 Mac 发送鼠标或键盘输入。</p>
+    <p>此页面运行项目中真实的契约与执行轨迹逻辑。确认后可以实际启动白名单中的本机应用；不会发送鼠标或键盘输入。</p>
   </header>
   <section class="controls" aria-label="Demo controls">
-    <button id="observe">1. 观察示例前台窗口</button>
     <button id="real-observe">读取真实前台应用（只读）</button>
-    <button id="request" disabled>2. 请求“保存”操作</button>
-    <button id="confirm" disabled>3. 确认并执行</button>
+    <label for="application">启动应用：<select id="application"><option>TextEdit</option><option>Calculator</option><option>Safari</option></select></label>
+    <button id="request" disabled>2. 请求启动应用</button>
+    <button id="confirm" disabled>3. 确认并实际启动</button>
     <button id="ledger">新增示教注释</button>
   </section>
   <section class="flow" aria-label="Agent execution flow">
     <article><span>观察结果</span><strong id="observation-status">等待操作</strong><pre id="observation">尚未获得新的观察结果。</pre></article>
-    <article><span>策略 / 操作</span><strong id="action-status">等待操作</strong><pre id="action">写操作必须绑定新鲜观察结果，并得到明确确认。</pre></article>
+    <article><span>策略 / 操作</span><strong id="action-status">等待操作</strong><pre id="action">启动应用必须绑定新鲜观察结果，并得到明确确认。</pre></article>
     <article><span>只追加执行轨迹</span><strong id="trace-status">0 条事件</strong><pre id="trace">[]</pre></article>
     <article><span>示教事件账本</span><strong id="ledger-status">0 条事件</strong><pre id="ledger-output">帧引用、脱敏输入元数据和人工注释都只保存在本地。</pre></article>
   </section>
@@ -25,12 +25,12 @@
 <script>
   const byId = id => document.getElementById(id);
   const show = (id, value) => byId(id).textContent = typeof value === 'string' ? value : JSON.stringify(value, null, 2);
-  async function post(path, confirmed=false) { const r = await fetch(path, {method:'POST', headers: confirmed ? {'X-Confirmed':'true'} : {}}); const body = await r.json(); if (!r.ok) throw new Error(body.error); return body; }
+  async function post(path, headers={}) { const r = await fetch(path, {method:'POST', headers}); const body = await r.json(); if (!r.ok) throw new Error(body.error); return body; }
   async function refresh() { const state = await (await fetch('/api/state')).json(); show('trace', state.trace); byId('trace-status').textContent = state.trace.length + ' 条事件'; byId('ledger-status').textContent = state.ledger_count + ' 条事件'; }
-  byId('observe').onclick = async () => { const result = await post('/api/observe'); show('observation', result); byId('observation-status').textContent = '已获取新的 AX 快照'; byId('request').disabled=false; await refresh(); };
-  byId('real-observe').onclick = async () => { const result = await post('/api/real-front-window'); show('observation', result); byId('observation-status').textContent = result.available ? '真实前台应用（只读）' : '权限或平台不可用'; };
-  byId('request').onclick = async () => { const result = await post('/api/action'); show('action', result); byId('action-status').textContent = '已拒绝：需要确认'; byId('confirm').disabled=false; await refresh(); };
-  byId('confirm').onclick = async () => { const result = await post('/api/action', true); show('action', result); byId('action-status').textContent = '已安全执行（模拟）'; await refresh(); };
+  byId('real-observe').onclick = async () => { const result = await post('/api/real-front-window'); show('observation', result); byId('observation-status').textContent = result.available ? '真实前台应用（只读）' : '权限或平台不可用'; byId('request').disabled=!result.available; };
+  function actionHeaders(confirmed=false) { return {'X-Application': byId('application').value, ...(confirmed ? {'X-Confirmed':'true'} : {})}; }
+  byId('request').onclick = async () => { const result = await post('/api/launch-app', actionHeaders()); show('action', result); byId('action-status').textContent = '已拒绝：需要确认'; byId('confirm').disabled=false; await refresh(); };
+  byId('confirm').onclick = async () => { const result = await post('/api/launch-app', actionHeaders(true)); show('action', result); byId('action-status').textContent = result.status === 'executed' ? '已实际启动应用' : '启动失败'; await refresh(); };
   byId('ledger').onclick = async () => { const result = await post('/api/ledger'); show('ledger-output', result.jsonl); byId('ledger-status').textContent = result.events.length + ' 条事件'; };
   refresh();
 </script>

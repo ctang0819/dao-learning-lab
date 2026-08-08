@@ -27,12 +27,12 @@ python3 taskboard.py sync
 
 ## 可视化演示
 
-启动本地、安全的交互演示：
+双击 Finder 中的 `start_local_agent.command`，或启动本地交互演示：
 
     cd projects/local-agent
     python3 demo_app.py
 
-在浏览器打开 `http://127.0.0.1:8765`。页面会驱动实际的观察、策略、动作 trace 和示教账本契约；为避免意外控制桌面，动作后端是模拟的，绝不会发送鼠标或键盘事件。
+在浏览器打开 `http://127.0.0.1:8765`。页面会驱动实际的观察、策略、动作 trace 和示教账本契约。选择 TextEdit、Calculator 或 Safari 后，必须先读取真实前台应用并明确确认，才会实际启动该应用；鼠标和键盘注入仍被禁用。
 
 ## 设计约束
 

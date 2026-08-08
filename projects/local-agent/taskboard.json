@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-08-08T10:00:40+00:00",
+  "updated_at": "2026-08-08T10:12:05+00:00",
   "stages": [
     {
       "id": "stage-01",
@@ -133,10 +133,20 @@
           "depends_on": [],
           "created_at": "2026-08-08T09:59:54+00:00",
           "updated_at": "2026-08-08T10:00:40+00:00"
+        },
+        {
+          "id": "task-confirmed-app-launch",
+          "title": "实现确认后启动白名单应用",
+          "status": "done",
+          "priority": 1,
+          "notes": "读取真实前台应用后，用户明确确认才能启动 TextEdit、Calculator 或 Safari；全程写入 append-only trace，鼠标和键盘注入保持禁用。",
+          "depends_on": [],
+          "created_at": "2026-08-08T10:12:05+00:00",
+          "updated_at": "2026-08-08T10:12:05+00:00"
         }
       ],
       "created_at": "2026-08-07T00:00:00+00:00",
-      "updated_at": "2026-08-08T10:00:40+00:00"
+      "updated_at": "2026-08-08T10:12:05+00:00"
     },
     {
       "id": "stage-05",

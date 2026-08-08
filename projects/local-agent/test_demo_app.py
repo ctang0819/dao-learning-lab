@@ -24,6 +24,17 @@ class DemoAppTest(unittest.TestCase):
         self.assertFalse(result["available"])
         self.assertIn("Not authorized", result["reason"])
 
+    def test_launch_requires_live_observation_and_confirmation(self):
+        state = DemoState()
+        with self.assertRaisesRegex(ValueError, "请先"):
+            state.launch_application("TextEdit", confirmed=False)
+
+    def test_launch_rejects_application_outside_allow_list(self):
+        state = DemoState()
+        state.observe()
+        with self.assertRaisesRegex(ValueError, "不允许"):
+            state.launch_application("Terminal", confirmed=True)
+
 
 if __name__ == "__main__":
     unittest.main()

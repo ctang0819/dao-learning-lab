@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
 
-from action_service import ActionService, LocalActionPolicy
+from action_service import ActionService, LocalActionPolicy, MacOSActionBackend
 from agent_contract import AppendOnlyTrace, Observation, Session, ToolCall, to_dict
 from recording_ledger import Annotation, EnvironmentFingerprint, FrameReference, InputEvent, RecordingLedger
 
@@ -18,18 +18,13 @@ from recording_ledger import Annotation, EnvironmentFingerprint, FrameReference,
 ROOT = Path(__file__).resolve().parent
 
 
-class DemoBackend:
-    """Deliberately non-privileged backend used only by the demo."""
-
-    def execute(self, call: ToolCall) -> dict[str, object]:
-        return {"simulated": True, "tool": call.tool, "message": "No mouse or keyboard event was sent."}
-
-
 class DemoState:
+    ALLOWED_APPLICATIONS = frozenset({"TextEdit", "Calculator", "Safari"})
+
     def __init__(self) -> None:
         self.session = Session.create("Safe Local Agent demonstration", session_id="sess_demo")
         self.trace = AppendOnlyTrace()
-        self.service = ActionService(DemoBackend(), LocalActionPolicy(), self.trace)
+        self.service = ActionService(MacOSActionBackend(), LocalActionPolicy(), self.trace)
         self.observation: Observation | None = None
         self.ledger = RecordingLedger.create(EnvironmentFingerprint("demo macOS", "com.example.Editor", display={"width": 1440, "height": 900}), recording_id="rec_demo")
 
@@ -64,12 +59,18 @@ class DemoState:
         if result.returncode:
             return {"available": False, "reason": result.stderr.strip() or "macOS denied front-window access. Grant Automation/Accessibility permission if prompted."}
         name, bundle_id, title = (result.stdout.rstrip("\n").split("\n") + ["", "", ""])[:3]
-        return {"available": True, "app_name": name, "bundle_id": bundle_id, "window_title": title, "mode": "read-only front-window metadata"}
+        self.observation = Observation(
+            "obs_front_window", "live", bundle_id, f"front:{bundle_id}", "macos-global-top-left", "front_window",
+            {"front_window": {"app_name": name, "title": title}}, 0,
+        )
+        return {"available": True, "app_name": name, "bundle_id": bundle_id, "window_title": title, "mode": "read-only front-window metadata", "observation_id": self.observation.observation_id}
 
-    def action(self, confirmed: bool) -> dict[str, object]:
+    def launch_application(self, application: str, confirmed: bool) -> dict[str, object]:
         if self.observation is None:
-            raise ValueError("Observe first so the action has a fresh precondition.")
-        call = ToolCall("click", {"bundle_id": self.observation.app_bundle_id, "window_id": self.observation.window_id, "ax_id": "ax:0.0"}, {"intent": "click Save"}, {"observation_id": self.observation.observation_id}, "write")
+            raise ValueError("请先读取真实前台应用，以创建新鲜观察结果。")
+        if application not in self.ALLOWED_APPLICATIONS:
+            raise ValueError(f"不允许启动该应用：{application}")
+        call = ToolCall("open_app", {"bundle_id": self.observation.app_bundle_id, "window_id": self.observation.window_id}, {"application": application}, {"observation_id": self.observation.observation_id}, "write")
         return to_dict(self.service.execute(self.session, call, self.observation, confirmed=confirmed, action_id=f"act_demo_{len(self.trace.events)}"))
 
     def ledger_event(self) -> dict[str, object]:
@@ -118,8 +119,8 @@ class Handler(BaseHTTPRequestHandler):
                 result = STATE.observe()
             elif path == "/api/real-front-window":
                 result = STATE.observe_real_front_window()
-            elif path == "/api/action":
-                result = STATE.action(self.headers.get("X-Confirmed") == "true")
+            elif path == "/api/launch-app":
+                result = STATE.launch_application(self.headers.get("X-Application", ""), self.headers.get("X-Confirmed") == "true")
             elif path == "/api/ledger":
                 result = STATE.ledger_event()
             else:
