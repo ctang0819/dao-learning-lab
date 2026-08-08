@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-08-08T09:50:22+00:00",
+  "updated_at": "2026-08-08T09:55:37+00:00",
   "stages": [
     {
       "id": "stage-01",
@@ -111,11 +111,22 @@
     {
       "id": "stage-04",
       "title": "安全执行、恢复与审计",
-      "status": "planned",
+      "status": "in_progress",
       "goal": "加入权限边界、危险操作确认、暂停恢复和执行轨迹。",
-      "tasks": [],
+      "tasks": [
+        {
+          "id": "task-visible-demo",
+          "title": "提供安全的本地可视化演示",
+          "status": "done",
+          "priority": 1,
+          "notes": "可在浏览器中查看 observe → confirm → simulated act → trace / recording ledger；演示不发送鼠标或键盘事件。",
+          "depends_on": [],
+          "created_at": "2026-08-08T09:55:37+00:00",
+          "updated_at": "2026-08-08T09:55:37+00:00"
+        }
+      ],
       "created_at": "2026-08-07T00:00:00+00:00",
-      "updated_at": "2026-08-07T00:00:00+00:00"
+      "updated_at": "2026-08-08T09:55:37+00:00"
     },
     {
       "id": "stage-05",

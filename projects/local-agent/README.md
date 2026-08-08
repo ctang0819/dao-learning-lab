@@ -25,6 +25,15 @@ python3 taskboard.py sync
 
 `sync` 默认只生成 `TASKBOARD.md`，不会访问远程仓库。确认当前 Git remote、分支和变更后，才使用 `sync --push` 执行提交和推送。
 
+## 可视化演示
+
+启动本地、安全的交互演示：
+
+    cd projects/local-agent
+    python3 demo_app.py
+
+在浏览器打开 `http://127.0.0.1:8765`。页面会驱动实际的观察、策略、动作 trace 和示教账本契约；为避免意外控制桌面，动作后端是模拟的，绝不会发送鼠标或键盘事件。
+
 ## 设计约束
 
 - JSON 是唯一事实来源，避免 Markdown 手工编辑造成漂移。

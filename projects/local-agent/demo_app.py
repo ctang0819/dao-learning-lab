@@ -1,0 +1,112 @@
+#!/usr/bin/env python3
+"""A safe, visible local demo of the current Agent runtime contracts."""
+
+from __future__ import annotations
+
+import json
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import urlparse
+
+from action_service import ActionService, LocalActionPolicy
+from agent_contract import AppendOnlyTrace, Observation, Session, ToolCall, to_dict
+from recording_ledger import Annotation, EnvironmentFingerprint, FrameReference, InputEvent, RecordingLedger
+
+
+ROOT = Path(__file__).resolve().parent
+
+
+class DemoBackend:
+    """Deliberately non-privileged backend used only by the demo."""
+
+    def execute(self, call: ToolCall) -> dict[str, object]:
+        return {"simulated": True, "tool": call.tool, "message": "No mouse or keyboard event was sent."}
+
+
+class DemoState:
+    def __init__(self) -> None:
+        self.session = Session.create("Safe Local Agent demonstration", session_id="sess_demo")
+        self.trace = AppendOnlyTrace()
+        self.service = ActionService(DemoBackend(), LocalActionPolicy(), self.trace)
+        self.observation: Observation | None = None
+        self.ledger = RecordingLedger.create(EnvironmentFingerprint("demo macOS", "com.example.Editor", display={"width": 1440, "height": 900}), recording_id="rec_demo")
+
+    def observe(self) -> dict[str, object]:
+        self.observation = Observation(
+            "obs_demo", "2026-08-08T09:00:00+00:00", "com.example.Editor", 42,
+            "macos-global-top-left", "ax",
+            {"front_window": {"title": "Quarterly Notes"}, "ax": {"nodes": [
+                {"ax_id": "ax:0", "role": "AXWindow", "title": "Quarterly Notes"},
+                {"ax_id": "ax:0.0", "role": "AXButton", "title": "Save"},
+                {"ax_id": "ax:0.1", "role": "AXTextArea", "title": "Notes"},
+            ]}},
+            4,
+        )
+        return to_dict(self.observation)
+
+    def action(self, confirmed: bool) -> dict[str, object]:
+        if self.observation is None:
+            raise ValueError("Observe first so the action has a fresh precondition.")
+        call = ToolCall("click", {"bundle_id": self.observation.app_bundle_id, "window_id": self.observation.window_id, "ax_id": "ax:0.0"}, {"intent": "click Save"}, {"observation_id": self.observation.observation_id}, "write")
+        return to_dict(self.service.execute(self.session, call, self.observation, confirmed=confirmed, action_id=f"act_demo_{len(self.trace.events)}"))
+
+    def ledger_event(self) -> dict[str, object]:
+        if not self.ledger.events:
+            self.ledger.add_frame(FrameReference("frame_demo", "t0", "frames/demo.png", "macos-global-top-left", "com.example.Editor", 42))
+            self.ledger.add_input(InputEvent("input_demo", "t1", "mouse", {"button": "left", "x": 680, "y": 28}, "frame_demo"))
+        self.ledger.add_annotation(Annotation(f"note_{len(self.ledger.events)}", "t2", "User confirms this saves the current document.", "frame_demo", "input_demo"))
+        return {"events": [to_dict(event) for event in self.ledger.events], "jsonl": self.ledger.to_jsonl()}
+
+    def snapshot(self) -> dict[str, object]:
+        return {"observation": to_dict(self.observation) if self.observation else None, "trace": [to_dict(event) for event in self.trace.events], "ledger_count": len(self.ledger.events)}
+
+
+STATE = DemoState()
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, format: str, *args: object) -> None:
+        return
+
+    def _json(self, status: int, value: object) -> None:
+        data = json.dumps(value, ensure_ascii=False).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_GET(self) -> None:
+        if urlparse(self.path).path == "/":
+            data = (ROOT / "demo_app.html").read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+        elif urlparse(self.path).path == "/api/state":
+            self._json(200, STATE.snapshot())
+        else:
+            self._json(404, {"error": "not found"})
+
+    def do_POST(self) -> None:
+        try:
+            path = urlparse(self.path).path
+            if path == "/api/observe":
+                result = STATE.observe()
+            elif path == "/api/action":
+                result = STATE.action(self.headers.get("X-Confirmed") == "true")
+            elif path == "/api/ledger":
+                result = STATE.ledger_event()
+            else:
+                self._json(404, {"error": "not found"})
+                return
+            self._json(200, result)
+        except ValueError as error:
+            self._json(400, {"error": str(error)})
+
+
+if __name__ == "__main__":
+    server = ThreadingHTTPServer(("127.0.0.1", 8765), Handler)
+    print("Safe local Agent demo: http://127.0.0.1:8765")
+    server.serve_forever()
