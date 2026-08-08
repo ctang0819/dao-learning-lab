@@ -1,6 +1,6 @@
 # Local Agent Task Board
 
-Updated: `2026-08-08T09:34:43+00:00`
+Updated: `2026-08-08T09:40:06+00:00`
 
 ## stage-01 — 本地任务清单与状态机 (completed)
 
@@ -19,7 +19,7 @@ Updated: `2026-08-08T09:34:43+00:00`
 | Task | Status | Priority | Depends on |
 |---|---|---:|---|
 | `task-agent-contract` 定义 Agent 工具与执行轨迹契约 | `done` | 1 | — |
-| `task-ax-screenshot` 实现 AX 优先、截图兜底的观察工具 | `todo` | 1 | task-agent-contract |
+| `task-ax-screenshot` 实现 AX 优先、截图兜底的观察工具 | `done` | 1 | task-agent-contract |
 | `task-local-actions` 实现受策略约束的本地操作工具 | `todo` | 1 | task-agent-contract |
 
 ## stage-03 — 录屏示教与任务蒸馏 (planned)
