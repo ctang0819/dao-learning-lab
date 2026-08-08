@@ -1,6 +1,6 @@
 # Local Agent Task Board
 
-Updated: `2026-08-08T09:55:37+00:00`
+Updated: `2026-08-08T10:00:40+00:00`
 
 ## stage-01 — 本地任务清单与状态机 (completed)
 
@@ -37,6 +37,7 @@ Updated: `2026-08-08T09:55:37+00:00`
 | Task | Status | Priority | Depends on |
 |---|---|---:|---|
 | `task-visible-demo` 提供安全的本地可视化演示 | `done` | 1 | — |
+| `task-real-front-window` 在演示中显示真实前台应用 | `done` | 1 | — |
 
 ## stage-05 — GitHub 同步与协作 (completed)
 

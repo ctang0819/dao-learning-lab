@@ -6,6 +6,7 @@
   </header>
   <section class="controls" aria-label="Demo controls">
     <button id="observe">1. Observe front window</button>
+    <button id="real-observe">Read real front app (read-only)</button>
     <button id="request" disabled>2. Request Save action</button>
     <button id="confirm" disabled>3. Confirm &amp; execute</button>
     <button id="ledger">Add recording annotation</button>
@@ -27,6 +28,7 @@
   async function post(path, confirmed=false) { const r = await fetch(path, {method:'POST', headers: confirmed ? {'X-Confirmed':'true'} : {}}); const body = await r.json(); if (!r.ok) throw new Error(body.error); return body; }
   async function refresh() { const state = await (await fetch('/api/state')).json(); show('trace', state.trace); byId('trace-status').textContent = state.trace.length + ' events'; byId('ledger-status').textContent = state.ledger_count + ' events'; }
   byId('observe').onclick = async () => { const result = await post('/api/observe'); show('observation', result); byId('observation-status').textContent = 'Fresh AX snapshot'; byId('request').disabled=false; await refresh(); };
+  byId('real-observe').onclick = async () => { const result = await post('/api/real-front-window'); show('observation', result); byId('observation-status').textContent = result.available ? 'Real front app (read-only)' : 'Permission / platform unavailable'; };
   byId('request').onclick = async () => { const result = await post('/api/action'); show('action', result); byId('action-status').textContent = 'Rejected: confirmation required'; byId('confirm').disabled=false; await refresh(); };
   byId('confirm').onclick = async () => { const result = await post('/api/action', true); show('action', result); byId('action-status').textContent = 'Executed safely (simulated)'; await refresh(); };
   byId('ledger').onclick = async () => { const result = await post('/api/ledger'); show('ledger-output', result.jsonl); byId('ledger-status').textContent = result.events.length + ' events'; };

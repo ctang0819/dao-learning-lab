@@ -4,6 +4,8 @@
 from __future__ import annotations
 
 import json
+import platform
+import subprocess
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
@@ -43,6 +45,26 @@ class DemoState:
             4,
         )
         return to_dict(self.observation)
+
+    def observe_real_front_window(self) -> dict[str, object]:
+        """Read only the real frontmost app; no screenshot or AX tree is collected."""
+        if platform.system() != "Darwin":
+            return {"available": False, "reason": "Real front-window observation requires macOS."}
+        script = (
+            "tell application \"System Events\"\n"
+            "set frontProc to first application process whose frontmost is true\n"
+            "set appName to name of frontProc\n"
+            "set appId to bundle identifier of frontProc\n"
+            "set windowTitle to \"\"\n"
+            "if (count of windows of frontProc) > 0 then set windowTitle to name of window 1 of frontProc\n"
+            "return appName & linefeed & appId & linefeed & windowTitle\n"
+            "end tell"
+        )
+        result = subprocess.run(["/usr/bin/osascript", "-e", script], capture_output=True, text=True)
+        if result.returncode:
+            return {"available": False, "reason": result.stderr.strip() or "macOS denied front-window access. Grant Automation/Accessibility permission if prompted."}
+        name, bundle_id, title = (result.stdout.rstrip("\n").split("\n") + ["", "", ""])[:3]
+        return {"available": True, "app_name": name, "bundle_id": bundle_id, "window_title": title, "mode": "read-only front-window metadata"}
 
     def action(self, confirmed: bool) -> dict[str, object]:
         if self.observation is None:
@@ -94,6 +116,8 @@ class Handler(BaseHTTPRequestHandler):
             path = urlparse(self.path).path
             if path == "/api/observe":
                 result = STATE.observe()
+            elif path == "/api/real-front-window":
+                result = STATE.observe_real_front_window()
             elif path == "/api/action":
                 result = STATE.action(self.headers.get("X-Confirmed") == "true")
             elif path == "/api/ledger":
