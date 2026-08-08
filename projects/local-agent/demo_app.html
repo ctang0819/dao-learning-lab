@@ -9,13 +9,16 @@
     <label for="application">启动应用：<select id="application"><option>TextEdit</option><option>Calculator</option><option>Safari</option></select></label>
     <button id="request" disabled>2. 请求启动应用</button>
     <button id="confirm" disabled>3. 确认并实际启动</button>
+    <button id="pause">暂停会话</button>
+    <button id="resume">恢复会话</button>
     <button id="ledger">新增示教注释</button>
   </section>
   <section class="flow" aria-label="Agent execution flow">
     <article><span>观察结果</span><strong id="observation-status">等待操作</strong><pre id="observation">尚未获得新的观察结果。</pre></article>
     <article><span>策略 / 操作</span><strong id="action-status">等待操作</strong><pre id="action">启动应用必须绑定新鲜观察结果，并得到明确确认。</pre></article>
-    <article><span>只追加执行轨迹</span><strong id="trace-status">0 条事件</strong><pre id="trace">[]</pre><p id="audit-path"></p></article>
+    <article><span>只追加执行轨迹</span><strong id="trace-status">0 条事件</strong><pre id="trace">[]</pre><p id="session-status"></p><p id="audit-path"></p></article>
     <article><span>示教事件账本</span><strong id="ledger-status">0 条事件</strong><pre id="ledger-output">帧引用、脱敏输入元数据和人工注释都只保存在本地。</pre></article>
+    <article><span>Agent 任务</span><strong id="agent-status">等待任务</strong><label for="task">任务：<input id="task" value="打开计算器"></label><div class="controls"><button id="agent-request">让 Agent 规划</button><button id="agent-confirm" disabled>确认执行 Agent 计划</button></div><pre id="agent-output">当前支持：打开文本编辑、计算器或浏览器。</pre></article>
   </section>
 </main>
 <style>
@@ -25,12 +28,17 @@
 <script>
   const byId = id => document.getElementById(id);
   const show = (id, value) => byId(id).textContent = typeof value === 'string' ? value : JSON.stringify(value, null, 2);
-  async function post(path, headers={}) { const r = await fetch(path, {method:'POST', headers}); const body = await r.json(); if (!r.ok) throw new Error(body.error); return body; }
-  async function refresh() { const state = await (await fetch('/api/state')).json(); show('trace', state.trace); byId('trace-status').textContent = state.trace.length + ' 条事件'; byId('ledger-status').textContent = state.ledger_count + ' 条事件'; byId('audit-path').textContent = '本地审计文件：' + state.audit_path; }
+  async function post(path, headers={}, body=null) { const r = await fetch(path, {method:'POST', headers, body}); const result = await r.json(); if (!r.ok) throw new Error(result.error); return result; }
+  async function refresh() { const state = await (await fetch('/api/state')).json(); show('trace', state.trace); byId('trace-status').textContent = state.trace.length + ' 条事件'; byId('ledger-status').textContent = state.ledger_count + ' 条事件'; byId('session-status').textContent = '会话状态：' + state.session.status; byId('audit-path').textContent = '本地审计文件：' + state.audit_path; }
   byId('real-observe').onclick = async () => { const result = await post('/api/real-front-window'); show('observation', result); byId('observation-status').textContent = result.available ? '真实前台应用（只读）' : '权限或平台不可用'; byId('request').disabled=!result.available; };
   function actionHeaders(confirmed=false) { return {'X-Application': byId('application').value, ...(confirmed ? {'X-Confirmed':'true'} : {})}; }
   byId('request').onclick = async () => { const result = await post('/api/launch-app', actionHeaders()); show('action', result); byId('action-status').textContent = '已拒绝：需要确认'; byId('confirm').disabled=false; await refresh(); };
   byId('confirm').onclick = async () => { const result = await post('/api/launch-app', actionHeaders(true)); show('action', result); byId('action-status').textContent = result.status === 'executed' ? '已实际启动应用' : '启动失败'; await refresh(); };
+  byId('pause').onclick = async () => { await post('/api/pause'); byId('request').disabled=true; byId('confirm').disabled=true; byId('action-status').textContent = '会话已暂停；新动作已拒绝'; await refresh(); };
+  byId('resume').onclick = async () => { await post('/api/resume'); byId('action-status').textContent = '会话已恢复；请重新读取真实前台应用'; await refresh(); };
   byId('ledger').onclick = async () => { const result = await post('/api/ledger'); show('ledger-output', result.jsonl); byId('ledger-status').textContent = result.events.length + ' 条事件'; };
+  function agentHeaders(confirmed=false) { return {'X-Task': byId('task').value, ...(confirmed ? {'X-Confirmed':'true'} : {})}; }
+  byId('agent-request').onclick = async () => { const result = await post('/api/agent-run', {'Content-Type':'application/json'}, JSON.stringify({task:byId('task').value})); show('agent-output', result); byId('agent-status').textContent = '计划已生成，等待确认'; byId('agent-confirm').disabled=false; await refresh(); };
+  byId('agent-confirm').onclick = async () => { const result = await post('/api/agent-run', {'Content-Type':'application/json','X-Confirmed':'true'}, JSON.stringify({task:byId('task').value})); show('agent-output', result); byId('agent-status').textContent = result.action.status === 'executed' ? '已执行 Agent 计划' : '计划未执行'; await refresh(); };
   refresh();
 </script>

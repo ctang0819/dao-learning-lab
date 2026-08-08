@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 import json
 import platform
 import subprocess
@@ -12,7 +13,8 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from action_service import ActionService, LocalActionPolicy, MacOSActionBackend
-from agent_contract import AppendOnlyTrace, Observation, Session, ToolCall, to_dict
+from agent_loop import AgentLoop, AllowListedPlanner
+from agent_contract import AppendOnlyTrace, Observation, Session, ToolCall, to_dict, utc_now
 from recording_ledger import Annotation, EnvironmentFingerprint, FrameReference, InputEvent, RecordingLedger
 from session_archive import SessionArchive
 
@@ -25,11 +27,13 @@ class DemoState:
     ALLOWED_APPLICATIONS = frozenset({"TextEdit", "Calculator", "Safari"})
 
     def __init__(self) -> None:
-        self.session = Session.create("Safe Local Agent demonstration", session_id="sess_demo")
         self.archive = SessionArchive(DATA_DIR)
-        archive_path = self.archive.path_for(self.session.session_id)
-        self.trace = self.archive.load_trace(self.session.session_id) if archive_path.exists() else AppendOnlyTrace()
+        session_id = "sess_demo"
+        archive_path = self.archive.path_for(session_id)
+        self.session = self.archive.load_session(session_id) if archive_path.exists() else Session.create("Safe Local Agent demonstration", session_id=session_id)
+        self.trace = self.archive.load_trace(session_id) if archive_path.exists() else AppendOnlyTrace()
         self.service = ActionService(MacOSActionBackend(), LocalActionPolicy(), self.trace)
+        self.loop = AgentLoop(AllowListedPlanner(), self.service)
         self.observation: Observation | None = None
         self.ledger = RecordingLedger.create(EnvironmentFingerprint("demo macOS", "com.example.Editor", display={"width": 1440, "height": 900}), recording_id="rec_demo")
 
@@ -71,6 +75,8 @@ class DemoState:
         return {"available": True, "app_name": name, "bundle_id": bundle_id, "window_title": title, "mode": "read-only front-window metadata", "observation_id": self.observation.observation_id}
 
     def launch_application(self, application: str, confirmed: bool) -> dict[str, object]:
+        if self.session.status != "active":
+            raise ValueError("会话已暂停；恢复后请重新读取真实前台应用。")
         if self.observation is None:
             raise ValueError("请先读取真实前台应用，以创建新鲜观察结果。")
         if application not in self.ALLOWED_APPLICATIONS:
@@ -80,6 +86,35 @@ class DemoState:
         self.archive.save(self.session, self.trace)
         return to_dict(action)
 
+    def run_agent(self, task: str, confirmed: bool) -> dict[str, object]:
+        if self.session.status != "active":
+            raise ValueError("会话已暂停；恢复后请重新读取真实前台应用。")
+        if self.observation is None:
+            result = self.observe_real_front_window()
+            if not result.get("available"):
+                raise ValueError(str(result["reason"]))
+        result = self.loop.run(self.session, task, self.observation, confirmed=confirmed)
+        self.archive.save(self.session, self.trace)
+        return result
+
+    def pause(self) -> dict[str, object]:
+        if self.session.status == "paused":
+            return to_dict(self.session)
+        self.session = replace(self.session, status="paused", updated_at=utc_now())
+        self.trace.record("session.paused", self.session.session_id, {})
+        self.archive.save(self.session, self.trace)
+        self.observation = None
+        return to_dict(self.session)
+
+    def resume(self) -> dict[str, object]:
+        if self.session.status == "active":
+            return to_dict(self.session)
+        self.session = replace(self.session, status="active", updated_at=utc_now())
+        self.trace.record("session.resumed", self.session.session_id, {})
+        self.archive.save(self.session, self.trace)
+        self.observation = None
+        return to_dict(self.session)
+
     def ledger_event(self) -> dict[str, object]:
         if not self.ledger.events:
             self.ledger.add_frame(FrameReference("frame_demo", "t0", "frames/demo.png", "macos-global-top-left", "com.example.Editor", 42))
@@ -88,7 +123,7 @@ class DemoState:
         return {"events": [to_dict(event) for event in self.ledger.events], "jsonl": self.ledger.to_jsonl()}
 
     def snapshot(self) -> dict[str, object]:
-        return {"observation": to_dict(self.observation) if self.observation else None, "trace": [to_dict(event) for event in self.trace.events], "ledger_count": len(self.ledger.events), "audit_path": str(self.archive.path_for(self.session.session_id))}
+        return {"session": to_dict(self.session), "observation": to_dict(self.observation) if self.observation else None, "trace": [to_dict(event) for event in self.trace.events], "ledger_count": len(self.ledger.events), "audit_path": str(self.archive.path_for(self.session.session_id))}
 
 
 STATE = DemoState()
@@ -106,6 +141,15 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
+    def _request_body(self) -> dict[str, object]:
+        size = int(self.headers.get("Content-Length", "0"))
+        if not size:
+            return {}
+        try:
+            return json.loads(self.rfile.read(size).decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as error:
+            raise ValueError("请求体必须是 UTF-8 JSON。") from error
+
     def do_GET(self) -> None:
         if urlparse(self.path).path == "/":
             data = (ROOT / "demo_app.html").read_bytes()
@@ -122,12 +166,19 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         try:
             path = urlparse(self.path).path
+            body = self._request_body()
             if path == "/api/observe":
                 result = STATE.observe()
             elif path == "/api/real-front-window":
                 result = STATE.observe_real_front_window()
             elif path == "/api/launch-app":
                 result = STATE.launch_application(self.headers.get("X-Application", ""), self.headers.get("X-Confirmed") == "true")
+            elif path == "/api/agent-run":
+                result = STATE.run_agent(str(body.get("task", "")), self.headers.get("X-Confirmed") == "true")
+            elif path == "/api/pause":
+                result = STATE.pause()
+            elif path == "/api/resume":
+                result = STATE.resume()
             elif path == "/api/ledger":
                 result = STATE.ledger_event()
             else:

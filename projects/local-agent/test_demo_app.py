@@ -44,6 +44,17 @@ class DemoAppTest(unittest.TestCase):
             restored = DemoState()
             self.assertEqual(restored.trace.events, state.trace.events)
 
+    def test_pause_persists_and_requires_a_new_observation_after_resume(self):
+        with tempfile.TemporaryDirectory() as directory, patch("demo_app.DATA_DIR", directory):
+            state = DemoState()
+            self.assertEqual(state.pause()["status"], "paused")
+            with self.assertRaisesRegex(ValueError, "已暂停"):
+                state.launch_application("TextEdit", confirmed=True)
+            self.assertEqual(DemoState().session.status, "paused")
+            state.resume()
+            with self.assertRaisesRegex(ValueError, "请先"):
+                state.launch_application("TextEdit", confirmed=True)
+
 
 if __name__ == "__main__":
     unittest.main()

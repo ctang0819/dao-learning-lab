@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-08-08T10:15:40+00:00",
+  "updated_at": "2026-08-08T10:21:37+00:00",
   "stages": [
     {
       "id": "stage-01",
@@ -83,10 +83,20 @@
           ],
           "created_at": "2026-08-07T00:00:00+00:00",
           "updated_at": "2026-08-08T09:44:45+00:00"
+        },
+        {
+          "id": "task-agent-loop",
+          "title": "实现可审计的 Agent 规划循环",
+          "status": "done",
+          "priority": 1,
+          "notes": "将自然语言任务限定为白名单应用启动：observe → plan → policy → confirmation → act → trace；不执行鼠标或键盘注入。",
+          "depends_on": [],
+          "created_at": "2026-08-08T10:19:15+00:00",
+          "updated_at": "2026-08-08T10:21:37+00:00"
         }
       ],
       "created_at": "2026-08-07T00:00:00+00:00",
-      "updated_at": "2026-08-08T09:44:45+00:00"
+      "updated_at": "2026-08-08T10:21:37+00:00"
     },
     {
       "id": "stage-03",
@@ -111,7 +121,7 @@
     {
       "id": "stage-04",
       "title": "安全执行、恢复与审计",
-      "status": "in_progress",
+      "status": "completed",
       "goal": "加入权限边界、危险操作确认、暂停恢复和执行轨迹。",
       "tasks": [
         {
@@ -153,10 +163,20 @@
           "depends_on": [],
           "created_at": "2026-08-08T10:13:54+00:00",
           "updated_at": "2026-08-08T10:15:40+00:00"
+        },
+        {
+          "id": "task-pause-resume",
+          "title": "实现会话暂停与恢复",
+          "status": "done",
+          "priority": 1,
+          "notes": "暂停时拒绝新动作并写入本地审计；恢复后必须重新读取前台应用，不能重放未确认动作。",
+          "depends_on": [],
+          "created_at": "2026-08-08T10:17:51+00:00",
+          "updated_at": "2026-08-08T10:19:15+00:00"
         }
       ],
       "created_at": "2026-08-07T00:00:00+00:00",
-      "updated_at": "2026-08-08T10:15:40+00:00"
+      "updated_at": "2026-08-08T10:19:15+00:00"
     },
     {
       "id": "stage-05",

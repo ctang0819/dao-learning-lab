@@ -38,5 +38,15 @@ class SessionArchive:
             raise ValueError("archive session id does not match requested session")
         return AppendOnlyTrace(TraceEvent(**json.loads(line)) for line in lines[1:] if line.strip())
 
+    def load_session(self, session_id: str) -> Session:
+        path = self.path_for(session_id)
+        lines = path.read_text(encoding="utf-8").splitlines()
+        if not lines:
+            raise ValueError("archive is empty")
+        session = Session(**json.loads(lines[0]).get("session", {}))
+        if session.session_id != session_id:
+            raise ValueError("archive session id does not match requested session")
+        return session
+
 
 __all__ = ["SessionArchive"]

@@ -16,6 +16,7 @@ class SessionArchiveTest(unittest.TestCase):
             path = archive.save(session, trace)
             self.assertTrue(path.exists())
             self.assertEqual(archive.load_trace(session.session_id).events, trace.events)
+            self.assertEqual(archive.load_session(session.session_id), session)
             self.assertEqual(Path(path).suffix, ".jsonl")
 
 

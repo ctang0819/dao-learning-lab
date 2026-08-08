@@ -1,6 +1,6 @@
 # Local Agent Task Board
 
-Updated: `2026-08-08T10:15:40+00:00`
+Updated: `2026-08-08T10:21:37+00:00`
 
 ## stage-01 — 本地任务清单与状态机 (completed)
 
@@ -21,6 +21,7 @@ Updated: `2026-08-08T10:15:40+00:00`
 | `task-agent-contract` 定义 Agent 工具与执行轨迹契约 | `done` | 1 | — |
 | `task-ax-screenshot` 实现 AX 优先、截图兜底的观察工具 | `done` | 1 | task-agent-contract |
 | `task-local-actions` 实现受策略约束的本地操作工具 | `done` | 1 | task-agent-contract |
+| `task-agent-loop` 实现可审计的 Agent 规划循环 | `done` | 1 | — |
 
 ## stage-03 — 录屏示教与任务蒸馏 (completed)
 
@@ -30,7 +31,7 @@ Updated: `2026-08-08T10:15:40+00:00`
 |---|---|---:|---|
 | `task-recording-ledger` 实现本地示教事件账本 | `done` | 1 | — |
 
-## stage-04 — 安全执行、恢复与审计 (in_progress)
+## stage-04 — 安全执行、恢复与审计 (completed)
 
 加入权限边界、危险操作确认、暂停恢复和执行轨迹。
 
@@ -40,6 +41,7 @@ Updated: `2026-08-08T10:15:40+00:00`
 | `task-real-front-window` 在演示中显示真实前台应用 | `done` | 1 | — |
 | `task-confirmed-app-launch` 实现确认后启动白名单应用 | `done` | 1 | — |
 | `task-session-audit-archive` 持久化本地会话审计轨迹 | `done` | 1 | — |
+| `task-pause-resume` 实现会话暂停与恢复 | `done` | 1 | — |
 
 ## stage-05 — GitHub 同步与协作 (completed)
 
