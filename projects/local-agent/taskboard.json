@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-08-08T09:44:45+00:00",
+  "updated_at": "2026-08-08T09:50:22+00:00",
   "stages": [
     {
       "id": "stage-01",
@@ -91,11 +91,22 @@
     {
       "id": "stage-03",
       "title": "录屏示教与任务蒸馏",
-      "status": "planned",
+      "status": "completed",
       "goal": "将屏幕、操作事件和语音解释转成可复用任务。",
-      "tasks": [],
+      "tasks": [
+        {
+          "id": "task-recording-ledger",
+          "title": "实现本地示教事件账本",
+          "status": "done",
+          "priority": 1,
+          "notes": "本地保存帧引用、输入事件、人工注释和环境指纹；不上传原始录制。",
+          "depends_on": [],
+          "created_at": "2026-08-08T09:48:03+00:00",
+          "updated_at": "2026-08-08T09:50:22+00:00"
+        }
+      ],
       "created_at": "2026-08-07T00:00:00+00:00",
-      "updated_at": "2026-08-07T00:00:00+00:00"
+      "updated_at": "2026-08-08T09:50:22+00:00"
     },
     {
       "id": "stage-04",
