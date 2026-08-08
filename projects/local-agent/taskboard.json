@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-08-08T09:40:06+00:00",
+  "updated_at": "2026-08-08T09:44:45+00:00",
   "stages": [
     {
       "id": "stage-01",
@@ -47,7 +47,7 @@
     {
       "id": "stage-02",
       "title": "桌面感知与操作 Agent",
-      "status": "in_progress",
+      "status": "completed",
       "goal": "实现截图、Accessibility 树、鼠标键盘工具和 LLM 决策循环。",
       "tasks": [
         {
@@ -75,18 +75,18 @@
         {
           "id": "task-local-actions",
           "title": "实现受策略约束的本地操作工具",
-          "status": "todo",
+          "status": "done",
           "priority": 1,
           "notes": "点击、输入、滚动和打开应用；危险操作需确认。",
           "depends_on": [
             "task-agent-contract"
           ],
           "created_at": "2026-08-07T00:00:00+00:00",
-          "updated_at": "2026-08-07T00:00:00+00:00"
+          "updated_at": "2026-08-08T09:44:45+00:00"
         }
       ],
       "created_at": "2026-08-07T00:00:00+00:00",
-      "updated_at": "2026-08-08T09:40:06+00:00"
+      "updated_at": "2026-08-08T09:44:45+00:00"
     },
     {
       "id": "stage-03",

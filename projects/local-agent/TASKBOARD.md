@@ -1,6 +1,6 @@
 # Local Agent Task Board
 
-Updated: `2026-08-08T09:40:06+00:00`
+Updated: `2026-08-08T09:44:45+00:00`
 
 ## stage-01 — 本地任务清单与状态机 (completed)
 
@@ -12,7 +12,7 @@ Updated: `2026-08-08T09:40:06+00:00`
 | `task-cli` 实现本地任务清单 CLI | `done` | 1 | task-schema |
 | `task-agivar-reference` 沉淀 Agivar 静态、逆向与动态分析结论 | `done` | 1 | — |
 
-## stage-02 — 桌面感知与操作 Agent (in_progress)
+## stage-02 — 桌面感知与操作 Agent (completed)
 
 实现截图、Accessibility 树、鼠标键盘工具和 LLM 决策循环。
 
@@ -20,7 +20,7 @@ Updated: `2026-08-08T09:40:06+00:00`
 |---|---|---:|---|
 | `task-agent-contract` 定义 Agent 工具与执行轨迹契约 | `done` | 1 | — |
 | `task-ax-screenshot` 实现 AX 优先、截图兜底的观察工具 | `done` | 1 | task-agent-contract |
-| `task-local-actions` 实现受策略约束的本地操作工具 | `todo` | 1 | task-agent-contract |
+| `task-local-actions` 实现受策略约束的本地操作工具 | `done` | 1 | task-agent-contract |
 
 ## stage-03 — 录屏示教与任务蒸馏 (planned)
 
